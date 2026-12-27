@@ -13,6 +13,8 @@ from urllib.error import HTTPError
 
 
 class Pilot(unittest.TestCase):
+    sample = "한국어\n동료에게 필요한 지원을 물어보세요.\n\nEnglish\nAsk your colleague what support they need."
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
@@ -37,7 +39,7 @@ class Pilot(unittest.TestCase):
         self.assertEqual(payload["tool_choice"], "auto")
         self.assertFalse(payload["store"])
         content = {
-            "text": "Sample feedback",
+            "text": self.sample,
             "annotations": [{"url": "https://example.org/"}],
         }
         return io.BytesIO(json.dumps({"output": [{"content": [content]}]}).encode())
@@ -122,7 +124,7 @@ class Pilot(unittest.TestCase):
         book = download("all")
         self.assertEqual(book["Responses"].max_row, 6)
         self.assertEqual(book["Responses"]["G4"].value, "Discuss")
-        self.assertEqual(book["Responses"]["H4"].value, "Sample feedback")
+        self.assertEqual(book["Responses"]["H4"].value, self.sample)
         self.assertEqual(book["Responses"]["G6"].data_type, "s")
         self.assertEqual(book["Presenter notes"]["E4"].value, "=1+2\n발표 내용")
         self.assertEqual(book["Presenter notes"]["E4"].data_type, "s")
@@ -144,7 +146,7 @@ class Pilot(unittest.TestCase):
             ).json,
         )
         self.assertIn("urls", self.post("test", **self.admin).json)
-        self.assertEqual(self.save(1).json["comment"], "Sample feedback")
+        self.assertEqual(self.save(1).json["comment"], self.sample)
         self.assertEqual(self.save(1).status_code, 429)
         self.assertEqual(
             self.post(
@@ -180,10 +182,16 @@ class Pilot(unittest.TestCase):
             self.api.return_value = io.BytesIO(json.dumps(data).encode())
             return self.post("test", **self.admin).json
 
-        plain = reply([{"text": "Ask your colleague what support they need."}])
+        for single in [
+            "한국어\nEnglish\nAsk a colleague.",
+            "한국어\n동료에게 물어보세요.\nEnglish",
+        ]:
+            self.assertIn("Bilingual", reply([{"text": single}])["issue"])
+        plain = reply([{"text": self.sample}])
+        self.assertIn(self.sample, plain["comment"])
         self.assertIn("Ask your colleague", plain["comment"])
         self.assertNotIn("issue", plain)
-        start = {"text": "잘했습니다.\n<<<RESEARCH>>>"}
+        start = {"text": self.sample + "\n<<<RESEARCH>>>"}
         result = reply([start, {"text": "Unsupported observation"}])
         self.assertIn("General coaching", result["comment"])
         self.assertNotIn("Unsupported", result["comment"])

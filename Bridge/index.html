@@ -41,7 +41,7 @@ function feedbackText(a){
   html+=esc(chars.slice(cursor,at).join(''))+' '+sourceLink(a.urls[source],'['+(source+1)+']')
   cursor=at
  }
- return html+esc(chars.slice(cursor).join(''))
+ return (html+esc(chars.slice(cursor).join(''))).replace(/^(한국어|English)$/gm,'<b>$1</b>')
 }
 let state,key='',sid=0,group=1
 const token=localStorage.bridgeToken ||=Array.from(crypto.getRandomValues(new Uint32Array(6)),v=>v.toString(16).padStart(8,'0')).join('')
@@ -254,7 +254,7 @@ async function dashboard(view='present'){
   try{
    const v=await call('test')
    $('used').textContent=++d.used
-   box.innerHTML=v.comment?(v.urls?.length?'성공 / Cited feedback received<br>':'')+feedbackText(v)+'<br>'+links(v):esc(v.issue||'No feedback')
+   box.innerHTML=v.comment?(v.urls?.length?'출처 포함 피드백 / Cited feedback received<br>':'')+feedbackText(v)+'<br>'+links(v):esc(v.issue||'No feedback')
   }catch(err){box.textContent=err.message}
   finally{btn.disabled=d.used>=d.limit}
  }
