@@ -151,6 +151,35 @@ async function dashboard(view='present'){
  root.innerHTML=`<section><nav><label>세션 / Session <select id=sessions>${options(numbers(d.latest))}</select></label><button id=refresh>↻ 새로고침 / Refresh</button></nav>${['발표 / Present','개인 응답 / Responses','설정 / Setup','참여 / QR'].map((x,i)=>`<button data-view="${['present','all','setup','join'][i]}">${x}</button>`).join(' ')}</section><section id=screen></section>`
  $('sessions').value=sid;$('sessions').onchange=e=>{sid=+e.target.value;group=1;dashboard(view)}
  $('refresh').onclick=()=>dashboard(view)
+ $('refresh').closest('section').insertAdjacentHTML('beforeend',`
+ <nav style="margin-top:16px;border-top:1px solid #dee5ef">
+ <label>내보내기 / Export<select id=scope>
+ <option value="${sid}">세션 / Session ${sid}</option>
+ <option value="all">모든 세션 / All sessions</option>
+ </select></label>
+ <button class=on id=download>워크숍 데이터 다운로드 / Download Workshop Data</button>
+ </nav><small id=downloadStatus role=status>Excel (.xlsx) · 개인 응답 포함 / Includes private responses</small>`)
+ $('download').onclick=async e=>{
+  const button=e.currentTarget,status=$('downloadStatus'),scope=$('scope')
+  const selected=scope.value==='all'?'all':Number(scope.value)
+  button.disabled=scope.disabled=true
+  status.textContent='준비 중 / Preparing Excel file…'
+  try{
+   const response=await fetch('/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'export',key,sid:selected})})
+   if(!response.ok||!response.headers.get('content-type')?.includes('spreadsheetml')){
+    throw Error((await response.json().catch(()=>null))?.error||'다운로드 실패 / Download failed')
+   }
+   const link=document.createElement('a')
+   link.href=URL.createObjectURL(await response.blob())
+   link.download='Bridge-'+(selected==='all'?'all-sessions':'session-'+selected)+'.xlsx'
+   document.body.append(link)
+   link.click()
+   link.remove()
+   setTimeout(()=>URL.revokeObjectURL(link.href),60000)
+   status.textContent='다운로드 시작 / Download started · '+link.download
+  }catch(err){status.textContent=err.message}
+  finally{button.disabled=scope.disabled=false}
+ }
  for(let b of root.querySelectorAll('[data-view]')){b.className=view===b.dataset.view?'on':'';b.onclick=()=>dashboard(b.dataset.view)}
  let screen=$('screen')
  if(view==='present'){

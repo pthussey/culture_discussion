@@ -146,13 +146,150 @@ def send(data, status=200):
     return data, status
 
 
+def workshop_export(sid):
+    from openpyxl import Workbook
+    from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+    from openpyxl.styles import Alignment, Font, PatternFill
+    from openpyxl.utils import get_column_letter
+
+    if sid != "all" and (type(sid) is not int or sid < 1):
+        raise ValueError
+    # Read a single consistent snapshot and release SQLite before formatting.
+    with closing(db()) as c:
+        c.execute("BEGIN")
+        if (
+            sid != "all"
+            and not c.execute("SELECT 1 FROM settings WHERE id=?", (sid,)).fetchone()
+        ):
+            raise ValueError
+        rows = c.execute(
+            """
+            SELECT a.session, a.g, a.rowid, a.data, p.notes
+            FROM answers a LEFT JOIN presenters p USING(session, token)
+            WHERE ?='all' OR a.session=?
+            ORDER BY a.session, a.g, a.rowid
+        """,
+            (sid, sid),
+        ).fetchall()
+
+    book = Workbook()
+    book.remove(book.active)
+    scope = "All sessions" if sid == "all" else f"Session {sid}"
+
+    def sheet(name, columns):
+        ws = book.create_sheet(name)
+        ws.sheet_view.showGridLines = False
+        ws.freeze_panes = "D4"
+        ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(columns))
+        ws["A1"] = f"Bridge   /   {scope}   /   {name}"
+        ws["A1"].font = Font(name="Calibri", bold=True, size=15, color="FFFFFF")
+        ws["A1"].fill = PatternFill("solid", fgColor="132E62")
+        ws.row_dimensions[1].height = 29
+        ws.row_dimensions[2].height = 5
+        ws.row_dimensions[3].height = 24
+        for i, (label, width) in enumerate(columns, 1):
+            ws.column_dimensions[get_column_letter(i)].width = width
+            header = ws.cell(3, i, label)
+            header.font = Font(name="Calibri", bold=True, color="FFFFFF")
+            header.fill = PatternFill("solid", fgColor="215BD7")
+        return ws
+
+    def add(ws, *values):
+        row = ws.max_row + 1
+        height = 2
+        for i, value in enumerate(values, 1):
+            cell = ws.cell(row, i)
+            if isinstance(value, str):
+                # Preserve participant input as literal text, including leading "=".
+                value = ILLEGAL_CHARACTERS_RE.sub("�", value)
+                cell.value = value
+                cell.data_type = "s"
+                width = ws.column_dimensions[cell.column_letter].width
+                height = max(
+                    height,
+                    sum(
+                        1 + int(len(line.encode("utf8")) / width)
+                        for line in value.split("\n")
+                    ),
+                )
+            else:
+                cell.value = value
+            cell.alignment = Alignment(wrap_text=True, vertical="top")
+            if row % 2 == 0:
+                cell.fill = PatternFill("solid", fgColor="EEF4FF")
+        ws.row_dimensions[row].height = min(360, 17 * height)
+
+    ids = [("Session", 14), ("Group", 12), ("Response ID", 18)]
+    answers = sheet(
+        "Responses",
+        ids
+        + [
+            ("Country", 29),
+            ("Subsidiary type", 25),
+            ("Scenario", 15),
+            ("Reflection", 54),
+            ("AI feedback", 56),
+            ("AI issue", 29),
+            ("Presenter", 16),
+            ("Scenario text", 55),
+        ],
+    )
+    notes = sheet("Presenter notes", ids + [("Scenario", 15), ("Presenter notes", 90)])
+    sources = sheet("Sources", ids + [("Source", 13), ("URL", 95)])
+    for session, group, rid, raw, note in rows:
+        a = json.loads(raw)
+        record = (session, group, rid)
+        scenario = int(a["scenario"])
+        case = a.get("case", "")
+        add(
+            answers,
+            *record,
+            a["country"],
+            a["unit"],
+            scenario,
+            a["thought"],
+            a.get("comment"),
+            a.get("issue"),
+            "Yes" if note is not None else "No",
+            case[:16000],
+        )
+        # Long instructor scenarios can exceed Excel's single-cell limit.
+        for offset in range(16000, len(case), 16000):
+            col = 11 + offset // 16000
+            answers.cell(3, col, f"Scenario continued {col - 11}")
+            answers.column_dimensions[get_column_letter(col)].width = 55
+            extra = answers.cell(
+                answers.max_row,
+                col,
+                ILLEGAL_CHARACTERS_RE.sub("�", case[offset : offset + 16000]),
+            )
+            extra.data_type = "s"
+        if note is not None:
+            add(notes, *record, scenario, note)
+        for n, url in enumerate(a.get("urls", []), 1):
+            add(sources, *record, n, url)
+    for ws in book:
+        ws.auto_filter.ref = f"A3:{get_column_letter(ws.max_column)}{ws.max_row}"
+    output = io.BytesIO()
+    book.save(output)
+    output.seek(0)
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=f"Bridge-{scope.lower().replace(' ', '-')}.xlsx",
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    )
+
+
 def run(x):
     if not isinstance(x, dict):
         raise TypeError
     action = x["action"]
     instructor = secrets.compare_digest(str(x.get("key", "")).encode(), key.encode())
-    if action in ["setup", "dashboard", "qr", "test"] and not instructor:
+    if action in ["setup", "dashboard", "qr", "test", "export"] and not instructor:
         return send({"error": "강사 키 확인 / Check instructor key"}, 403)
+    if action == "export":
+        return workshop_export(x["sid"])
     with closing(db()) as c, c:
         c.execute("BEGIN IMMEDIATE")
         s, g, raw = c.execute(

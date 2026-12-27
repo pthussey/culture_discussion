@@ -56,6 +56,55 @@ class Pilot(unittest.TestCase):
             thought="Discuss",
         )
 
+    def test_excel_export(self):
+        from openpyxl import load_workbook
+
+        def download(sid):
+            with self.post("export", sid=sid, **self.admin) as response:
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(".xlsx", response.headers["Content-Disposition"])
+                return load_workbook(io.BytesIO(response.data))
+
+        self.assertEqual(
+            self.post("export", sid="all", code=self.code).status_code, 403
+        )
+        self.assertEqual(self.post("export", sid=999, **self.admin).status_code, 400)
+        self.assertEqual(download(1)["Responses"].max_row, 3)
+        self.save(1)
+        self.save(2)
+        self.post(
+            "notes",
+            session=1,
+            code=self.code,
+            token=str(1).zfill(32),
+            active=True,
+            notes="=1+2\n발표 내용",
+        )
+        self.post(
+            "setup", session=1, count=1, cases=["A"], assignments=[1], **self.admin
+        )
+        code = self.post("dashboard", **self.admin).json["code"]
+        self.post(
+            "save",
+            code=code,
+            session=2,
+            token="a" * 32,
+            group="1",
+            country="Korea",
+            unit="Sales",
+            thought="=1+2",
+        )
+        self.assertEqual(download(1)["Responses"].max_row, 5)
+        book = download("all")
+        self.assertEqual(book["Responses"].max_row, 6)
+        self.assertEqual(book["Responses"]["G4"].value, "Discuss")
+        self.assertEqual(book["Responses"]["H4"].value, "Sample feedback")
+        self.assertEqual(book["Responses"]["G6"].data_type, "s")
+        self.assertEqual(book["Presenter notes"]["E4"].value, "=1+2\n발표 내용")
+        self.assertEqual(book["Presenter notes"]["E4"].data_type, "s")
+        self.assertEqual(book["Sources"]["E4"].value, "https://example.org/")
+        self.assertEqual(self.api.call_count, 3)
+
     def test_workshop(self):
         client = self.app.test_client()
         self.assertEqual(client.get("/healthz").status_code, 200)

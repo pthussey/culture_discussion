@@ -19,6 +19,8 @@
 
 ## Data and usage
 
+In the instructor dashboard, choose the displayed session or **All sessions** in **Export**, then select **Download Workshop Data**. Wait for feedback and presenter notes to finish saving first. Open the downloaded Excel file and verify **Responses**, **Presenter notes** and **Sources** before deleting any hosting resources. Match rows using session, group and response ID. The workbook contains private text and is unencrypted. Keep it in restricted storage. It includes the latest saved responses, not earlier revisions or unsaved drafts. It is a report and cannot restore the application database.
+
 The service saves reflections before requesting feedback. A revision replaces the previous response. With AI enabled, wait 15 seconds between saves from one browser. The default `AI_SESSION_LIMIT` is 200 attempted AI requests including tests and failures. After the limit, responses still save without feedback. This is a request count, not a dollar limit. Monitor provider usage.
 
 Obtain approval before sending workshop material to OpenAI. Group, scenario, country, subsidiary type and reflection go to the API when enabled. Presenter notes remain on the server. Omit confidential and personal details. Archives persist until removed. Plan backups and retention, and clear site data on shared devices after the workshop.
