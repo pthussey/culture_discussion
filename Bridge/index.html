@@ -6,7 +6,21 @@
 #matches div{padding:10px 14px;cursor:pointer}
 #matches [aria-selected=true],#matches div:hover{background:#eef4ff;color:#215bd7}
 #matches div{min-height:46px}
-#qr svg{display:block;margin:auto}
+#entry{max-width:480px;margin:5vh auto;text-align:center}
+#pin{text-align:center;font:600 32px monospace;letter-spacing:.25em;padding-left:.55em}
+#joinError{color:#a32626}
+#board{text-align:center;background:white;color:#132e62}
+#board h2{font-size:clamp(22px,3vw,48px)}
+.routes{display:grid;grid-template-columns:43% 57%;align-items:center}
+.routes small{display:block;font-size:1em}
+.manual{border-left:1px solid #cfd8e6;padding:6% 2%;container-type:inline-size}
+.address{display:block;font-size:5.6cqw;font-weight:700;margin:5% auto;color:#215bd7}
+.pin{display:block;font:750 20cqw/1.25 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+#board footer{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+#board.project{position:fixed;inset:0;z-index:100;width:100%;height:100%;overflow:auto;padding:2vh 3vw;display:flex;flex-direction:column;justify-content:safe center;font-size:clamp(18px,2vw,36px)}
+#board.project #qr svg{width:min(100%,60vh)}
+body:has(.project){overflow:hidden}
+@media(max-width:640px){.routes{display:block}.manual{border:0;padding:0}#board #qr svg{width:min(100%,32vh)}}
 @media(max-width:600px){input,select,textarea{font-size:16px}button{min-height:44px}nav label{width:100%}}
 </style>
 <header><strong>Bridge</strong><button id=mode>강사 / Instructor</button></header><main id=root></main>
@@ -32,7 +46,7 @@ async function call(action,data={}){
  const result=await r.json()
  if(result.join&&mode.dataset.admin)throw Error('강사 키 확인 / Check instructor key')
  if(result.join){
-  root.innerHTML='<section><h2>워크숍 참여 / Join workshop</h2><p>강사가 제공한 QR 코드를 스캔하거나 참여 링크를 여세요.</p><p>Scan the instructor’s QR code or open the current invitation link.</p></section>'
+  showEntry()
   if(action==='load')return null
   throw Error(result.error)
  }
@@ -40,6 +54,27 @@ async function call(action,data={}){
  return result
 }
 window.onunhandledrejection=e=>alert(e.reason.message)
+function showEntry(){
+ root.innerHTML=`<section id=entry><h2>워크숍 참여 / Join workshop</h2>
+ <form id=joinForm><label for=pin>참여 코드 / Workshop code</label>
+ <input id=pin inputmode=numeric autocomplete=one-time-code required placeholder="000 000" pattern="[0-9]{6}">
+ <div id=joinError role=alert></div><button class=primary>참여 / Join</button></form>
+ <small>QR 코드나 초대 링크로도 참여할 수 있습니다.<br>Or scan the QR code or open the invitation link.</small></section>`
+ const field=$('pin'),error=$('joinError')
+ field.oninput=()=>{field.value=field.value.replace(/\D/g,'').slice(0,6);error.textContent=''}
+ $('joinForm').onsubmit=async e=>{
+  e.preventDefault()
+  const btn=e.currentTarget.querySelector('button')
+  btn.disabled=true
+  try{
+   const joined=await call('join',{pin:field.value})
+   if(!field.isConnected)return
+   sessionStorage.bridgeCode=joined.code
+   await start()
+  }catch(err){error.textContent=err.message;field.select()}
+  finally{btn.disabled=false}
+ }
+}
 const fields={group:['조','Group'],unit:['법인 유형','Subsidiary Type'],country:['파견 국가','Dispatch Country']}
 function countrySearch(){
  const input=$('country'),menu=$('matches')
@@ -240,9 +275,44 @@ async function dashboard(view='present'){
  }
  }else{
  const url=location.origin+'/#join='+encodeURIComponent(d.code)
- screen.innerHTML='<h2>현재 세션 참여 / Join current session</h2><div id=qr></div><center><a href="'+esc(url)+'">'+esc(url)+'</a></center>'
+ screen.innerHTML=`<div id=board>
+ <h2>워크숍 참여 / Join workshop</h2>
+ <div class=routes>
+ <div>QR 코드 스캔<small>Scan the QR code</small><div id=qr></div></div>
+ <div class=manual>또는 다음 주소로 접속<small>Or visit</small>
+ <span class=address>${esc(location.host)}</span>
+ 참여 코드 입력<small>Enter workshop code</small>
+ <span class=pin>${d.pin.slice(0,3)} ${d.pin.slice(3)}</span></div></div>
+ <footer><button id=copyInvite>초대 링크 복사 / Copy invitation link</button>
+ <button class=on id=project>전체 화면 / Full screen</button></footer>
+ <small role=status id=copyStatus></small>
+ <input hidden readonly id=manualCopy aria-label="Invitation link"></div>`
+ const board=$('board'),toggle=$('project'),fallback=$('manualCopy'),status=$('copyStatus')
+ $('copyInvite').onclick=async()=>{
+  try{
+   await navigator.clipboard.writeText(url)
+   fallback.hidden=true
+   status.textContent='복사 완료 / Invitation link copied'
+  }catch{
+   fallback.value=url;fallback.hidden=false;fallback.select()
+   status.textContent='링크를 복사하세요 / Copy the selected link'
+  }
+ }
+ function present(active){
+  board.classList.toggle('project',active)
+  toggle.textContent=active?'전체 화면 종료 / Exit full screen':'전체 화면 / Full screen'
+  fallback.hidden=true;status.textContent=''
+ }
+ board.onfullscreenchange=()=>present(document.fullscreenElement===board)
+ board.onkeydown=e=>{if(e.key==='Escape'&&!document.fullscreenElement)present(false)}
+ toggle.onclick=async()=>{
+  if(document.fullscreenElement===board)return document.exitFullscreen()
+  if(board.classList.contains('project'))return present(false)
+  present(true)
+  try{await board.requestFullscreen()}catch{/* Fixed layout for browsers without fullscreen. */}
+ }
  const svg=(await call('qr',{url})).svg
- $('qr').append(new DOMParser().parseFromString(svg,'image/svg+xml').documentElement)
+ board.querySelector('#qr').append(new DOMParser().parseFromString(svg,'image/svg+xml').documentElement)
  }
 }
 start()

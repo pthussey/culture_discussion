@@ -34,9 +34,41 @@ def db():
     return sqlite3.connect(db_path, timeout=10)
 
 
+def ensure_pin(c, session):
+    if c.execute("SELECT 1 FROM pins WHERE session=?", (session,)).fetchone():
+        return
+    while True:
+        pin = f"{secrets.randbelow(1000000):06d}"
+        if c.execute(
+            "INSERT OR IGNORE INTO pins VALUES (?,?)", (session, pin)
+        ).rowcount:
+            return
+
+
+def join_by_pin(c, session, supplied, code):
+    # Limit failures across the workshop, without counting successful joins on shared Wi-Fi.
+    now = int(time.time())
+    c.execute("DELETE FROM join_failures WHERE at <= ?", (now - 60,))
+    if c.execute("SELECT count(*) FROM join_failures").fetchone()[0] >= 30:
+        return {
+            "error": "잠시 후 다시 시도하세요 / Try again in a minute or scan the QR code."
+        }, 429
+    pin = c.execute("SELECT pin FROM pins WHERE session=?", (session,)).fetchone()[0]
+    if (
+        isinstance(supplied, str)
+        and supplied.isascii()
+        and secrets.compare_digest(pin, supplied)
+    ):
+        return {"code": code}
+    c.execute("INSERT INTO join_failures VALUES (?)", (now,))
+    return {"error": "참여 코드를 확인하세요 / Check the current six-digit code."}, 403
+
+
 with db() as c:
     c.executescript("""
  CREATE TABLE IF NOT EXISTS access(session INTEGER PRIMARY KEY,code TEXT NOT NULL);
+ CREATE TABLE IF NOT EXISTS pins(session INTEGER PRIMARY KEY,pin TEXT NOT NULL UNIQUE);
+ CREATE TABLE IF NOT EXISTS join_failures(at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS attempts(session INTEGER,token TEXT,at INTEGER);
  CREATE INDEX IF NOT EXISTS attempts_session ON attempts(session,token);
  CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY,groups_count INTEGER,cases TEXT);
@@ -59,6 +91,7 @@ with db() as c:
         "INSERT OR IGNORE INTO access SELECT max(id),? FROM settings",
         (secrets.token_urlsafe(16),),
     )
+    ensure_pin(c, c.execute("SELECT max(id) FROM settings").fetchone()[0])
 c.close()
 
 
@@ -297,6 +330,8 @@ def run(x):
         ).fetchone()
         cases = json.loads(raw)
         code = c.execute("SELECT code FROM access WHERE session=?", (s,)).fetchone()[0]
+        if action == "join":
+            return join_by_pin(c, s, x.get("pin"), code)
         if not instructor and not secrets.compare_digest(
             str(x.get("code", "")).encode(), code.encode()
         ):
@@ -342,6 +377,8 @@ def run(x):
             c.execute(
                 "INSERT INTO access VALUES(?,?)", (s + 1, secrets.token_urlsafe(16))
             )
+            ensure_pin(c, s + 1)
+            c.execute("DELETE FROM join_failures")
             c.execute(
                 "INSERT INTO assignments VALUES(?,?)", (s + 1, json.dumps(choices))
             )
@@ -360,6 +397,9 @@ def run(x):
                 {
                     "rows": rows,
                     "code": code,
+                    "pin": c.execute(
+                        "SELECT pin FROM pins WHERE session=?", (s,)
+                    ).fetchone()[0],
                     "used": used,
                     "limit": limit,
                     "model": model,

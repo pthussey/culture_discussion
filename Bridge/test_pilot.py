@@ -56,6 +56,29 @@ class Pilot(unittest.TestCase):
             thought="Discuss",
         )
 
+    def test_pin_join_and_rotation(self):
+        pin = self.post("dashboard", **self.admin).json["pin"]
+        self.assertRegex(pin, r"^[0-9]{6}$")
+        self.assertEqual(self.post("join", pin=pin).json["code"], self.code)
+        self.assertEqual(self.post("dashboard", code=self.code).status_code, 403)
+        self.assertEqual(self.post("load", code=pin, token="1" * 32).status_code, 403)
+        self.assertNotIn("pin", self.post("load", code=self.code, token="1" * 32).json)
+        for _ in range(30):
+            self.assertEqual(self.post("join", pin="wrong").status_code, 403)
+        self.assertEqual(self.post("join", pin=pin).status_code, 429)
+        self.assertEqual(
+            self.post("load", code=self.code, token="1" * 32).status_code, 200
+        )
+        with patch("secrets.randbelow", return_value=7 if pin != "000007" else 8):
+            self.post(
+                "setup", session=1, count=1, cases=["A"], assignments=[1], **self.admin
+            )
+        new = self.post("dashboard", **self.admin).json
+        self.assertTrue(new["pin"].startswith("00000"))
+        self.assertEqual(self.post("join", pin=pin).status_code, 403)
+        self.assertEqual(self.post("join", pin=new["pin"]).json["code"], new["code"])
+        self.assertFalse(self.api.called)
+
     def test_excel_export(self):
         from openpyxl import load_workbook
 

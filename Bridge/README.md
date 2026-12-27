@@ -12,7 +12,9 @@
 ## Phone rehearsal
 
 - In **Setup**, separate scenarios with a line containing only `---`. Set the group count and check each assignment. Start a new session. Previous responses remain archived and the old invitation stops working.
-- Use **QR** on the hosted site. Share the QR or its full link only with attendees. The plain site URL opens the join screen. Anyone with the active link can submit. Start a fresh session without sharing the new link to close access after class.
+- Open **Instructor → QR → Full screen** on the hosted site. Participants can scan the QR or visit the displayed address and enter the six digits, including any leading zeros. Use **Exit full screen** to restore the dashboard.
+- **Copy invitation link** copies the complete URL for your messenger. Keep the `#join=` portion intact. If copying is blocked, copy the selected text manually. The link and QR bypass manual entry. Share only with attendees.
+- Starting a new session invalidates both previous invitations and numeric codes. Restarting the service preserves them. After 30 incorrect guesses within one minute, manual entry pauses across the workshop until attempts age out. QR and direct links continue to work. Anyone with the code or link can join. Start a fresh session after class to retire the shared invitation.
 - Try Wi-Fi and cellular with separate browsers. Check group assignment, Korean and English country searches, submission and reload. Use the same browser profile to recover a response. Group, scenario, country and function lock after saving.
 - Save presenter notes on one phone, then refresh **Present** and select that group. Stop projecting before opening **Responses** or entering secrets. Verify the response remains after a test restart before the workshop.
 - Test a small simultaneous batch. Stagger larger groups if API responses are slow. The local automated tests simulate API responses and cannot predict network latency or provider limits.
