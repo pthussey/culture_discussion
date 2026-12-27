@@ -34,6 +34,7 @@ class Pilot(unittest.TestCase):
     def cited(self, req, timeout):
         payload = json.loads(req.data)
         self.assertEqual(payload["tools"], [{"type": "web_search"}])
+        self.assertEqual(payload["tool_choice"], "auto")
         self.assertFalse(payload["store"])
         content = {
             "text": "Sample feedback",
@@ -179,6 +180,9 @@ class Pilot(unittest.TestCase):
             self.api.return_value = io.BytesIO(json.dumps(data).encode())
             return self.post("test", **self.admin).json
 
+        plain = reply([{"text": "Ask your colleague what support they need."}])
+        self.assertIn("Ask your colleague", plain["comment"])
+        self.assertNotIn("issue", plain)
         start = {"text": "잘했습니다.\n<<<RESEARCH>>>"}
         result = reply([start, {"text": "Unsupported observation"}])
         self.assertIn("General coaching", result["comment"])
@@ -193,7 +197,6 @@ class Pilot(unittest.TestCase):
         for parts, reason in [
             ([], "no feedback text"),
             ([{"text": "UNSOURCED"}], "insufficient"),
-            ([{"text": "Missing metadata"}], "citation links"),
             ([{"type": "refusal"}], "declined"),
         ]:
             self.assertIn(reason, reply(parts)["issue"])
