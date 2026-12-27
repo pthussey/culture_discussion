@@ -31,7 +31,18 @@ const $=id=>document.getElementById(id),root=$('root'),mode=$('mode')
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const numbers=n=>Array.from({length:n},(_,i)=>i+1)
 const options=a=>a.map(v=>'<option>'+esc(v)+'</option>').join('')
-const links=a=>(a.urls||[]).map((u,i)=>`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">출처 / Source ${i+1}</a>`).join(' · ')
+const sourceLink=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${label}</a>`
+const links=a=>(a.urls||[]).map((u,i)=>sourceLink(u,'출처 / Source '+(i+1))).join(' · ')
+function feedbackText(a){
+ if(!a.comment)return esc(a.issue||'AI 피드백 없음 / AI feedback unavailable.')
+ const chars=Array.from(a.comment)
+ let html='',cursor=0
+ for(const {at,source} of (a.citations||[]).slice().sort((x,y)=>x.at-y.at)){
+  html+=esc(chars.slice(cursor,at).join(''))+' '+sourceLink(a.urls[source],'['+(source+1)+']')
+  cursor=at
+ }
+ return html+esc(chars.slice(cursor).join(''))
+}
 let state,key='',sid=0,group=1
 const token=localStorage.bridgeToken ||=Array.from(crypto.getRandomValues(new Uint32Array(6)),v=>v.toString(16).padStart(8,'0')).join('')
 const invite=new URLSearchParams(location.hash.slice(1)).get('join')
@@ -155,7 +166,7 @@ async function start(){
  function render(v){
  for(let k in fields){$(k).value=v[k];$(k).disabled=true}
  show();$('after').hidden=false
- $('comment').innerHTML='<small>저장 완료 / Reflection saved</small><aside>'+esc(v.comment||v.issue||'AI 피드백을 사용할 수 없습니다. / Sourced AI feedback unavailable. Continue discussing your response.')+'</aside>'+links(v)
+ $('comment').innerHTML='<small>저장 완료 / Reflection saved</small><aside>'+feedbackText(v)+'</aside>'+links(v)
  }
  if(a){$('thought').value=a.thought;render(a)}
  $('reflection').onsubmit=async e=>{
@@ -228,7 +239,7 @@ async function dashboard(view='present'){
  for(let b of screen.querySelectorAll('button'))b.onclick=()=>select(+b.dataset.g)
  select(group)
  }else if(view==='all'){
- screen.innerHTML='<h2>개인 응답 / Responses ('+d.rows.length+')</h2>'+d.rows.map(r=>`<details><summary>${esc(r.group)}조 · #${r.rid} · ${esc(r.country)} · ${esc(r.unit)} · 상황 / Scenario ${esc(r.scenario)}</summary><aside>${esc(r.case)}</aside><h3>생각 / Reflection</h3><p>${esc(r.thought)}</p><h3>AI</h3><p>${esc(r.comment||r.issue||'—')}</p>${links(r)}${r.notes!=null?'<h3>발표 / Presenter</h3><p>'+esc(r.notes)+'</p>':''}</details><hr>`).join('')
+ screen.innerHTML='<h2>개인 응답 / Responses ('+d.rows.length+')</h2>'+d.rows.map(r=>`<details><summary>${esc(r.group)}조 · #${r.rid} · ${esc(r.country)} · ${esc(r.unit)} · 상황 / Scenario ${esc(r.scenario)}</summary><aside>${esc(r.case)}</aside><h3>생각 / Reflection</h3><p>${esc(r.thought)}</p><h3>AI</h3><p>${feedbackText(r)}</p>${links(r)}${r.notes!=null?'<h3>발표 / Presenter</h3><p>'+esc(r.notes)+'</p>':''}</details><hr>`).join('')
  }else if(view==='setup'){
  screen.innerHTML=`<h2>AI 연결 확인 / Check AI</h2>
  <p>${esc(d.model)} · ${d.ai?'키 설정됨 / Key configured':'키 없음 / Key missing'}</p>
@@ -243,7 +254,7 @@ async function dashboard(view='present'){
   try{
    const v=await call('test')
    $('used').textContent=++d.used
-   box.innerHTML=v.comment?'성공 / Cited feedback received<br>'+esc(v.comment)+'<br>'+links(v):esc(v.issue||'No feedback')
+   box.innerHTML=v.comment?(v.urls?.length?'성공 / Cited feedback received<br>':'')+feedbackText(v)+'<br>'+links(v):esc(v.issue||'No feedback')
   }catch(err){box.textContent=err.message}
   finally{btn.disabled=d.used>=d.limit}
  }

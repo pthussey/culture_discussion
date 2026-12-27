@@ -169,6 +169,43 @@ class Pilot(unittest.TestCase):
             len(self.post("dashboard", sid=1, **self.admin).json["rows"]), 1
         )
 
+    def test_feedback_formats(self):
+        def reply(parts, **fields):
+            data = {
+                "output": [{"type": "web_search_call"}, {"content": parts}],
+                **fields,
+            }
+            self.api.side_effect = None
+            self.api.return_value = io.BytesIO(json.dumps(data).encode())
+            return self.post("test", **self.admin).json
+
+        start = {"text": "잘했습니다.\n<<<RESEARCH>>>"}
+        result = reply([start, {"text": "Unsupported observation"}])
+        self.assertIn("General coaching", result["comment"])
+        self.assertNotIn("Unsupported", result["comment"])
+        source = {"url": "https://example.org", "end_index": 4}
+        result = reply(
+            [start, {"text": "Test", "annotations": [source, {"url_citation": source}]}]
+        )
+        self.assertEqual(result["urls"], ["https://example.org"])
+        self.assertEqual(result["citations"][0]["at"], len(result["comment"]))
+        self.assertNotIn("<<<", result["comment"])
+        for parts, reason in [
+            ([], "no feedback text"),
+            ([{"text": "UNSOURCED"}], "insufficient"),
+            ([{"text": "Missing metadata"}], "citation links"),
+            ([{"type": "refusal"}], "declined"),
+        ]:
+            self.assertIn(reason, reply(parts)["issue"])
+        self.assertIn(
+            "output limit",
+            reply(
+                [start],
+                status="incomplete",
+                incomplete_details={"reason": "max_output_tokens"},
+            )["issue"],
+        )
+
     def test_api_error_preserves_reflection(self):
         self.api.side_effect = HTTPError("mock", 401, "invalid", {}, None)
         self.assertEqual(self.save(2).json["issue"], "Authentication failed")
