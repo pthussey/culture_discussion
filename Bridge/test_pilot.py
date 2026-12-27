@@ -1,0 +1,118 @@
+"""Isolated workshop rehearsal. Never sends a real API request."""
+
+import io
+import json
+import os
+import runpy
+import tempfile
+import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from unittest.mock import patch
+from urllib.error import HTTPError
+
+
+class Pilot(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.admin = {"key": "test-key-only-123456"}
+        with patch.dict(
+            os.environ,
+            DB=tmp.name + "/test.db",
+            OPENAI_API_KEY="mock",
+            INSTRUCTOR_KEY=self.admin["key"],
+            AI_SESSION_LIMIT="100",
+        ):
+            self.app = runpy.run_path(str(Path(__file__).with_name("app.py")))["app"]
+        self.app.testing = True
+        mock = patch("urllib.request.urlopen", side_effect=self.cited)
+        self.api = mock.start()
+        self.addCleanup(mock.stop)
+        self.code = self.post("dashboard", **self.admin).json["code"]
+
+    def cited(self, req, timeout):
+        payload = json.loads(req.data)
+        self.assertEqual(payload["tools"], [{"type": "web_search"}])
+        self.assertFalse(payload["store"])
+        content = {
+            "text": "Sample feedback",
+            "annotations": [{"url": "https://example.org/"}],
+        }
+        return io.BytesIO(json.dumps({"output": [{"content": [content]}]}).encode())
+
+    def post(self, action, **data):
+        return self.app.test_client().post("/", json=dict(action=action, **data))
+
+    def save(self, i):
+        return self.post(
+            "save",
+            token=str(i).zfill(32),
+            session=1,
+            code=self.code,
+            group="1",
+            country="Japan / 일본",
+            unit="Sales",
+            thought="Discuss",
+        )
+
+    def test_workshop(self):
+        client = self.app.test_client()
+        self.assertEqual(client.get("/healthz").status_code, 200)
+        with client.get("/") as page:
+            self.assertIn(b"Bridge", page.data)
+        for action in ["dashboard", "setup", "test", "qr", "save", "load"]:
+            self.assertEqual(self.post(action).status_code, 403)
+        self.assertFalse(self.api.called)
+        self.assertIn(
+            "svg",
+            self.post(
+                "qr", url="https://example.org/#join=" + self.code, **self.admin
+            ).json,
+        )
+        self.assertIn("urls", self.post("test", **self.admin).json)
+        self.assertEqual(self.save(1).json["comment"], "Sample feedback")
+        self.assertEqual(self.save(1).status_code, 429)
+        self.assertEqual(
+            self.post(
+                "setup",
+                session=1,
+                count=2,
+                cases=["A", "B"],
+                assignments=[2, 1],
+                **self.admin,
+            ).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.post("load", code=self.code, token="1" * 32).status_code, 403
+        )
+        new = self.post("dashboard", **self.admin).json
+        self.assertEqual(new["used"], 0)
+        self.assertEqual(
+            self.post("load", code=new["code"], token="1" * 32).json["assignments"],
+            [2, 1],
+        )
+        self.assertEqual(
+            len(self.post("dashboard", sid=1, **self.admin).json["rows"]), 1
+        )
+
+    def test_api_error_preserves_reflection(self):
+        self.api.side_effect = HTTPError("mock", 401, "invalid", {}, None)
+        self.assertEqual(self.save(2).json["issue"], "Authentication failed")
+        answer = self.post("load", code=self.code, token=str(2).zfill(32)).json[
+            "answer"
+        ]
+        self.assertEqual(answer["thought"], "Discuss")
+
+    def test_concurrent_saves_and_limit(self):
+        with ThreadPoolExecutor(max_workers=24) as pool:
+            results = list(pool.map(self.save, range(105)))
+        self.assertTrue(all(r.status_code == 200 for r in results))
+        self.assertEqual(sum("comment" in r.json for r in results), 100)
+        self.assertEqual(len(self.post("dashboard", **self.admin).json["rows"]), 105)
+        self.assertEqual(self.api.call_count, 100)
+
+
+if __name__ == "__main__":
+    unittest.main()

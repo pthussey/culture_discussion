@@ -1,21 +1,38 @@
 # Bridge workshop pilot
 
-Run from this folder with Python 3.12 on a trusted computer.
+## Render deployment
 
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python -m pip install -r requirements.txt
-export INSTRUCTOR_KEY="$(python -c 'import secrets;print(secrets.token_urlsafe(32))')"
-echo "$INSTRUCTOR_KEY"
-python app.py
+1. Push the prepared revision to GitHub. Check that the repository root contains `render.yaml` and the `Bridge` directory. Keep databases, instructor keys and API keys out of Git.
+2. In Render choose **New → Blueprint**, connect this repository and select the prepared branch. Use the root `render.yaml`. Review the paid Starter service and 1 GB disk charges before applying. Enter `OPENAI_API_KEY` privately when prompted.
+3. The Blueprint uses Python 3.12, Flask and Waitress. It runs one instance with `DB=/var/data/bridge.db`. The disk starts with sample scenarios and no local responses. Keep the disk mounted across restarts. Code auto-deployment is disabled. Deploy new revisions manually outside workshops.
+4. Once live, visit the service URL with `/healthz` appended. Expect `{"ok":true}`. This checks database access only. Retrieve the generated `INSTRUCTOR_KEY` from the service environment privately. It differs from the local instructor key.
+5. Open the hosted HTTPS address, select **Instructor**, sign in and open **Setup → Test AI**. This sends a fictional reflection through the configured model and web search. Check for feedback and a working citation. Each test consumes one request and may incur API charges. A configured key alone does not verify access.
+6. If the test fails, check the key and model permissions, credit balance and rate limits. For missing citations, try one further test. Change `MODEL` in the deployment configuration before the model is retired and retest. The app expects Responses API web search and HTTPS citations.
+
+## Phone rehearsal
+
+- In **Setup**, separate scenarios with a line containing only `---`. Set the group count and check each assignment. Start a new session. Previous responses remain archived and the old invitation stops working.
+- Use **QR** on the hosted site. Share the QR or its full link only with attendees. The plain site URL opens the join screen. Anyone with the active link can submit. Start a fresh session without sharing the new link to close access after class.
+- Try Wi-Fi and cellular with separate browsers. Check group assignment, Korean and English country searches, submission and reload. Use the same browser profile to recover a response. Group, scenario, country and function lock after saving.
+- Save presenter notes on one phone, then refresh **Present** and select that group. Stop projecting before opening **Responses** or entering secrets. Verify the response remains after a test restart before the workshop.
+- Test a small simultaneous batch. Stagger larger groups if API responses are slow. The local automated tests simulate API responses and cannot predict network latency or provider limits.
+
+## Data and usage
+
+The service saves reflections before requesting feedback. A revision replaces the previous response. With AI enabled, wait 15 seconds between saves from one browser. The default `AI_SESSION_LIMIT` is 200 attempted AI requests including tests and failures. After the limit, responses still save without feedback. This is a request count, not a dollar limit. Monitor provider usage.
+
+Obtain approval before sending workshop material to OpenAI. Group, scenario, country, subsidiary type and reflection go to the API when enabled. Presenter notes remain on the server. Omit confidential and personal details. Archives persist until removed. Plan backups and retention, and clear site data on shared devices after the workshop.
+
+## Local testing
+
+From the repository root in PowerShell with Python 3.12, install dependencies once. Set a private instructor key for the server process and keep it available for login. Leave OPENAI_API_KEY unset for offline testing.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -r Bridge/requirements.txt
+.venv\Scripts\python Bridge/test_pilot.py
+$env:INSTRUCTOR_KEY = Read-Host "Instructor key (16+ characters)" -MaskInput
+.venv\Scripts\python Bridge/app.py
 ```
 
-Keep the printed key private. Open http://localhost:8000 for testing. The server listens on all interfaces. Phones need a reachable address. For a workshop, host one process behind an HTTPS reverse proxy at the domain root with persistent writable storage. Set INSTRUCTOR_KEY as a stable random server secret, PORT if needed and DB to a persistent SQLite file path. Restrict access to the training network and apply rate and spending limits before enabling AI. Never serve the folder directly.
-
-Set OPENAI_API_KEY via your server's secret manager to enable OpenAI Responses with web search. MODEL defaults to gpt-4.1-mini. Check current model and tool access and test citations before class. The reflection, case, group, country and function are sent to OpenAI. Get corporate approval first. Presenter notes stay on the server. Without cited results the app saves the reflection and reports unavailable feedback. A save retries AI and replaces the previous reflection.
-
-1. Open the reachable URL on the instructor computer. Enter Instructor with the key before projecting. Setup creates a fresh session, closing the previous one. Enter each scenario in any language, separating entries with a line containing only three hyphens. Configure groups before inviting participants.
-2. Show QR for the current session. It encodes the address used by the instructor. Never project localhost. Each participant uses a separate browser profile with storage enabled. One response per browser per session. Group, scenario, country and function lock on first save. Reload to join a new session.
-3. One volunteer per group checks Presenter and explicitly saves notes. Unchecking releases the role and removes shared notes. Use Refresh and select numbered buttons under Present. A dot indicates notes. Responses contains private individual entries. Stop projecting before opening that tab.
-4. Archives remain in the database until removed. Define retention, access and backup procedures before training. No name or identity verification is collected. Clear browser storage on shared devices after use.
+Open http://127.0.0.1:8000 unless PORT is set. Local mode binds only to loopback. Use the hosted address for phones.

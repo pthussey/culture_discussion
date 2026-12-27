@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: bridge-workshop
+    runtime: python
+    plan: starter
+    numInstances: 1
+    autoDeployTrigger: "off"
+    buildCommand: pip install -r Bridge/requirements.txt
+    startCommand: python Bridge/app.py
+    healthCheckPath: /healthz
+    disk:
+      name: bridge-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DB
+        value: /var/data/bridge.db
+      - key: INSTRUCTOR_KEY
+        generateValue: true
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: MODEL
+        value: gpt-4.1-mini
+      - key: AI_SESSION_LIMIT
+        value: "200"
