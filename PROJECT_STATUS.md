@@ -1,8 +1,10 @@
 # Culture Talk workshop pilot
 
-Windows verified clean main against origin at 2a79143. The interface, Excel exports and application directory were renamed. Keep bridge.db and browser storage keys for continuity.
+[Culture Talk](https://culture-talk.onrender.com) runs on Render from d0a2fa3 with a fresh 1 GB disk. The old bridge-workshop service and its test disk were retired. Use the new service's instructor key and regenerate workshop links.
 
-**Next step** — GitHub and Windows origin now use pthussey/culture_talk. Render follows the renamed repository. The Blueprint now requests a new culture-talk Starter service with a fresh 1 GB disk. Verify the assigned URL, instructor access and API configuration before retiring bridge-workshop. See [TODO.md](TODO.md).
+Windows now uses `ProgrammingProjects/culture_talk` and GitHub `pthussey/culture_talk`. The local database checksum matched after moving. The old empty Bridge directory was locked during cleanup.
+
+**Next step** — Open the new checkout in Codex and verify Cloud's remote. See [TODO.md](TODO.md).
 
 ## Current application
 
@@ -14,7 +16,7 @@ Windows verified clean main against origin at 2a79143. The interface, Excel expo
 
 Windows ran all six [pilot tests](culture_talk/test_pilot.py) successfully under Python 3.12. They cover entry code rotation, the workshop flow, Excel export, feedback formats, saving through API errors and concurrent saves with request limits.
 
-This check used simulated AI responses. It did not verify live API access, Android behavior or hosted workshop flows. Render triggered a Blueprint deployment at cfcbaf6 after the build and start paths changed. Verified the Culture Talk page title at https://bridge-workshop.onrender.com. The requested culture-talk hostname returned Not Found. [The workshop guide](culture_talk/README.md) covers those checks. Code auto-deployment is disabled in [render.yaml](render.yaml).
+The rebuilt Windows Python 3.12 environment passed pip check and the six offline tests with simulated AI. Separately, the live instructor test returned Korean and English coaching for one fictional reflection. The join page loaded and /healthz passed after retirement. Android and a full hosted workshop remain untested. Blueprint sync can provision resources even with code auto-deployment disabled.
 
 ## Switching devices
 
