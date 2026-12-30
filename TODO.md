@@ -1,7 +1,8 @@
 # Culture Talk tasks
 
 - [x] Verify the Windows handoff and rename the app and source folder.
-- [ ] Rename GitHub to pthussey/culture_talk and update origin on each device and AGENTS.md.
+- [x] Rename GitHub to pthussey/culture_talk and update Windows origin and AGENTS.md.
+- [ ] Verify the Cloud checkout uses the new remote.
 - [ ] Check Render repository and commands, preserve the disk and confirm culture-talk.onrender.com before replacing links. Keep the existing Blueprint service name until migration is confirmed.
 - [ ] Rename the Windows checkout to culture_talk and recreate its virtual environment.
 

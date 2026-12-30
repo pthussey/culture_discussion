@@ -2,7 +2,7 @@
 
 ## Resume on Windows or in Cloud
 
-1. Run `git status -sb` and `git remote get-url origin`. The shared repository is `pthussey/culture_discussion`. The usual branch is `main`. Respect any feature branch already in use.
+1. Run `git status -sb` and `git remote get-url origin`. The shared repository is `pthussey/culture_talk`. The usual branch is `main`. Respect any feature branch already in use.
 2. When online, run `git fetch origin` and check `git branch -vv`. For a handoff on clean, tracking `main`, run `git pull --ff-only`. If local changes, diverging commits or a different branch complicate the handoff, explain what differs and preserve the work. Never force a sync by resetting, stashing or force-pushing.
 3. Read [the handover](PROJECT_STATUS.md) and [open tasks](TODO.md) after syncing. Check recent commits for work since the handover. Follow the user's current request.
 

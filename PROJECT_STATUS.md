@@ -2,7 +2,7 @@
 
 Windows verified clean main against origin at 2a79143. The interface, Excel exports and application directory were renamed. Keep bridge.db and browser storage keys for continuity.
 
-**Next step** — Verify the GitHub rename and Render connection before deployment. See [TODO.md](TODO.md).
+**Next step** — GitHub and Windows origin now use pthussey/culture_talk. Verify the Render connection before deployment. See [TODO.md](TODO.md).
 
 ## Current application
 
