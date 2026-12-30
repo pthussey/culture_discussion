@@ -20,6 +20,18 @@ If using uv instead, run `uv venv --python 3.12 .venv` on first use and `uv pip 
 
 Keep keys, local databases, exports and participant content out of commits and handovers. Use fictional data. Offline tests simulate AI calls. Live AI checks can incur charges. Keep Render deployments separate from Git sync.
 
+## Work on workshop features
+
+- The Windows checkout is `ProgrammingProjects/culture_talk`. Run commands from the repository root. The nested `culture_talk/` directory contains the app. Both country selectors and server validation use `culture_talk/countries.json`.
+- Use a temporary database for rehearsals. Exercise both a fresh start and existing sessions when changing storage. The active session can be older than the latest one created. Verify that archive cleanup preserves it.
+- For interface changes, review the Korean and English text together. Check the participant and presenter views separately, including step 06 after a reload.
+
+## Release and verification
+
+- GitHub and Render can be on different commits. Record the last verified application deployment in PROJECT_STATUS.md. Documentation-only changes do not need a deployment.
+- For an authorized deployment, check the existing `culture-talk` service, branch and commit. Preserve the persistent disk and private environment settings. Code auto-deploy is off, but a change to `render.yaml` can trigger a Blueprint sync.
+- Verify the deployment result, [database health](https://culture-talk.onrender.com/healthz), participant entry and instructor Setup. Distinguish simulated AI tests, live requests and user-reported results in the handover.
+
 ## Hand off to the next device
 
 - After substantive work, update PROJECT_STATUS.md with what changed, checks run, limitations and the next step. Keep TODO.md current. Avoid editing these files solely to record a pull.
