@@ -19,6 +19,7 @@ from waitress import serve
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 150000
 base = Path(__file__).resolve().parent
+countries = json.loads((base / "countries.json").read_text(encoding="utf8"))
 model = os.getenv("MODEL", "gpt-4.1-mini")
 limit = int(os.getenv("AI_SESSION_LIMIT", "200"))
 slots = BoundedSemaphore(12)
@@ -35,11 +36,13 @@ def db():
     return sqlite3.connect(db_path, timeout=10)
 
 
-def ensure_pin(c, session):
+def ensure_pin(c, session, previous=None):
     if c.execute("SELECT 1 FROM pins WHERE session=?", (session,)).fetchone():
         return
     while True:
         pin = f"{secrets.randbelow(1000000):06d}"
+        if pin == previous:
+            continue
         if c.execute(
             "INSERT OR IGNORE INTO pins VALUES (?,?)", (session, pin)
         ).rowcount:
@@ -72,27 +75,21 @@ with db() as c:
  CREATE TABLE IF NOT EXISTS join_failures(at INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS attempts(session INTEGER,token TEXT,at INTEGER);
  CREATE INDEX IF NOT EXISTS attempts_session ON attempts(session,token);
+ CREATE TABLE IF NOT EXISTS session_names(session INTEGER PRIMARY KEY,name TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS settings(id INTEGER PRIMARY KEY,groups_count INTEGER,cases TEXT);
  CREATE TABLE IF NOT EXISTS assignments(session INTEGER PRIMARY KEY, scenarios TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS answers(session INTEGER, token TEXT, g INTEGER, data TEXT, PRIMARY KEY(session,token));
  CREATE TABLE IF NOT EXISTS presenters(session INTEGER,g INTEGER,token TEXT,notes TEXT,PRIMARY KEY(session,g),UNIQUE(session,token));
  """)
-    c.execute(
-        "INSERT OR IGNORE INTO settings VALUES(1,10,?)",
-        (
-            json.dumps(
-                [
-                    "예시 · Sample 01\n팀 회의에서 새 일정에 아무도 이의를 제기하지 않았지만, 이후 두 사람이 일정이 어렵다고 말합니다. 어떻게 대응하시겠습니까?\nNobody challenges the new deadline in a meeting. Later, two colleagues privately say it is unrealistic. How would you respond?",
-                    "예시 · Sample 02\n현지 팀장이 본사의 절차를 변경하자고 제안합니다. 어떤 대화를 나누시겠습니까?\nA local lead proposes changing a headquarters procedure. How would you approach the conversation?",
-                ]
-            ),
-        ),
-    )
-    c.execute(
-        "INSERT OR IGNORE INTO access SELECT max(id),? FROM settings",
-        (secrets.token_urlsafe(16),),
-    )
-    ensure_pin(c, c.execute("SELECT max(id) FROM settings").fetchone()[0])
+    # Existing installations used the highest ID as the live session.
+    c.execute("""CREATE TABLE IF NOT EXISTS workshop_state(
+        id INTEGER PRIMARY KEY CHECK(id=1), active INTEGER, last_id INTEGER)""")
+    c.execute("""INSERT OR IGNORE INTO workshop_state
+                 SELECT 1, max(id), coalesce(max(id),0) FROM settings""")
+    active = c.execute("SELECT active FROM workshop_state").fetchone()[0]
+    if active:
+        c.execute("INSERT OR IGNORE INTO access VALUES(?,?)", (active, secrets.token_urlsafe(16)))
+        ensure_pin(c, active)
 c.close()
 
 
@@ -143,7 +140,7 @@ def parse_feedback(out):
             "issue": "두 언어로 된 피드백을 받지 못했습니다. 다시 시도해 주세요. / Bilingual feedback was incomplete. Please try again."
         }
     if not urls:
-        return {"comment": "일반 피드백 / General coaching\n\n" + coaching}
+        return {"comment": "피드백 및 제안 / Feedback and Suggestions\n\n" + coaching}
     if marker in comment:
         pos = comment.index(marker)
         comment = comment.replace(marker, "", 1)
@@ -168,11 +165,26 @@ Always reply in BOTH Korean and English regardless of the reflection's language.
 Write two complete, equivalent coaching sections separated by a blank line.
 First put 한국어 on its own line, followed by natural, polite Korean.
 Then put English on its own line, followed by the same advice in English.
-In EACH language, give one specific strength and two practical next steps based on the reflection, role and scenario. Keep each version under 100 words.
-No cultural claims, statistics or research in either coaching section.
-Only after BOTH sections, if credible evidence is available, write <<<RESEARCH>>> once on its own line and add one country-specific observation in both Korean and English with a clickable inline web search citation.
-Frame it as a hypothesis to check locally. Avoid stereotypes. Otherwise return the coaching alone.""",
-        "input": json.dumps(d, ensure_ascii=False),
+In each language, use fewer than 110 words in this order:
+1. Give one short, candid appraisal of the actual reflection. Assess how it addresses
+the scenario. Avoid automatic praise, invented intent, scores or obligatory criticism.
+If it is vague, irrelevant or empty of substance, say what is missing plainly.
+2. Briefly contrast a plausible response in the home workplace with what might
+work differently in the comparison workplace. Tie this to a specific moment in
+the scenario and the participant's subsidiary type. Treat culture as a hypothesis,
+never a rule about individuals. Do not invent national differences. If the countries
+match or evidence is weak, identify an assumption to check with the team instead.
+3. Give exactly two numbered actions for the comparison workplace. Connect them
+to the contrast or uncertainty. Include concrete timing, wording or a question
+the participant could use. Offer useful actions even for a weak reflection.
+Keep factual research separate. Only after BOTH sections, if credible evidence is
+available, write <<<RESEARCH>>> once on its own line and add one relevant observation
+in Korean and English with a clickable inline web search citation.
+Otherwise return the coaching alone. Never put participant text in search queries.""",
+        "input": json.dumps(
+            {("comparison_country" if k == "country" else k): v for k, v in d.items()},
+            ensure_ascii=False,
+        ),
     }
     try:
         req = urllib.request.Request(
@@ -256,8 +268,9 @@ def workshop_export(sid):
             raise ValueError
         rows = c.execute(
             """
-            SELECT a.session, a.g, a.rowid, a.data, p.notes
+            SELECT a.session, a.g, a.rowid, a.data, p.notes, n.name
             FROM answers a LEFT JOIN presenters p USING(session, token)
+            LEFT JOIN session_names n ON n.session=a.session
             WHERE ?='all' OR a.session=?
             ORDER BY a.session, a.g, a.rowid
         """,
@@ -316,7 +329,8 @@ def workshop_export(sid):
         "Responses",
         ids
         + [
-            ("Country", 29),
+            ("Home Country", 29),
+            ("Comparison Country", 29),
             ("Subsidiary type", 25),
             ("Scenario", 15),
             ("Reflection", 54),
@@ -324,11 +338,13 @@ def workshop_export(sid):
             ("AI issue", 29),
             ("Presenter", 16),
             ("Scenario text", 55),
+            ("Session name", 32),
         ],
     )
-    notes = sheet("Presenter notes", ids + [("Scenario", 15), ("Presenter notes", 90)])
-    sources = sheet("Sources", ids + [("Source", 13), ("URL", 95)])
-    for session, group, rid, raw, note in rows:
+    notes = sheet("Presenter notes", ids + [("Scenario", 15), ("Presenter notes", 90), ("Session name", 32)])
+    sources = sheet("Sources", ids + [("Source", 13), ("URL", 95), ("Session name", 32)])
+    for session, group, rid, raw, note, name in rows:
+        name = name or f"Session {session}"
         a = json.loads(raw)
         record = (session, group, rid)
         scenario = int(a["scenario"])
@@ -336,6 +352,7 @@ def workshop_export(sid):
         add(
             answers,
             *record,
+            a.get("home_country"),
             a["country"],
             a["unit"],
             scenario,
@@ -344,11 +361,12 @@ def workshop_export(sid):
             a.get("issue"),
             "Yes" if note is not None else "No",
             case[:16000],
+            name,
         )
         # Long instructor scenarios can exceed Excel's single-cell limit.
         for offset in range(16000, len(case), 16000):
-            col = 11 + offset // 16000
-            answers.cell(3, col, f"Scenario continued {col - 11}")
+            col = 13 + offset // 16000
+            answers.cell(3, col, f"Scenario continued {col - 13}")
             answers.column_dimensions[get_column_letter(col)].width = 55
             extra = answers.cell(
                 answers.max_row,
@@ -357,9 +375,9 @@ def workshop_export(sid):
             )
             extra.data_type = "s"
         if note is not None:
-            add(notes, *record, scenario, note)
+            add(notes, *record, scenario, note, name)
         for n, url in enumerate(a.get("urls", []), 1):
-            add(sources, *record, n, url)
+            add(sources, *record, n, url, name)
     for ws in book:
         ws.auto_filter.ref = f"A3:{get_column_letter(ws.max_column)}{ws.max_row}"
     output = io.BytesIO()
@@ -378,17 +396,28 @@ def run(x):
         raise TypeError
     action = x["action"]
     instructor = secrets.compare_digest(str(x.get("key", "")).encode(), key.encode())
-    if action in ["setup", "dashboard", "qr", "test", "export"] and not instructor:
+    if action in ["setup", "dashboard", "qr", "test", "export", "clear_history", "reactivate"] and not instructor:
         return send({"error": "강사 키 확인 / Check instructor key"}, 403)
     if action == "export":
         return workshop_export(x["sid"])
     with closing(db()) as c, c:
         c.execute("BEGIN IMMEDIATE")
-        s, g, raw = c.execute(
-            "SELECT * FROM settings ORDER BY id DESC LIMIT 1"
-        ).fetchone()
-        cases = json.loads(raw)
-        code = c.execute("SELECT code FROM access WHERE session=?", (s,)).fetchone()[0]
+        active, last_id = c.execute("SELECT active,last_id FROM workshop_state").fetchone()
+        s = active or 0
+        if not s:
+            if not instructor:
+                return send({"join": action != "join", "error": "세션 시작 전입니다 / Waiting for the instructor to start a session."}, 403)
+            if action == "load":
+                return send({"session": 0, "count": 10, "cases": [""], "assignments": []})
+            if action == "dashboard":
+                return send({"latest": 0, "sessions": [], "rows": [], "ai": False,
+                             "model": model, "used": 0, "limit": limit})
+            if action != "setup":
+                raise ValueError
+        else:
+            g, raw = c.execute("SELECT groups_count,cases FROM settings WHERE id=?", (s,)).fetchone()
+            cases = json.loads(raw)
+            code = c.execute("SELECT code FROM access WHERE session=?", (s,)).fetchone()[0]
         if action == "join":
             return join_by_pin(c, s, x.get("pin"), code)
         if not instructor and not secrets.compare_digest(
@@ -410,7 +439,32 @@ def run(x):
                 x["url"][:500], image_factory=qrcode.image.svg.SvgPathImage
             ).save(buf)
             return send({"svg": buf.getvalue().decode()})
+        if action == "reactivate":
+            target = x.get("sid")
+            if (x.get("session") != s or x.get("confirm") is not True
+                    or type(target) is not int or target == s
+                    or not c.execute("SELECT 1 FROM settings WHERE id=?", (target,)).fetchone()):
+                return send({"error": "세션을 확인하세요 / Refresh and confirm again"}, 409)
+            c.execute("UPDATE workshop_state SET active=?", (target,))
+            c.execute("INSERT OR REPLACE INTO access VALUES(?,?)", (target, secrets.token_urlsafe(16)))
+            old = c.execute("SELECT pin FROM pins WHERE session=?", (target,)).fetchone()
+            c.execute("DELETE FROM pins WHERE session=?", (target,))
+            ensure_pin(c, target, old[0] if old else None)
+            c.execute("DELETE FROM join_failures")
+            return send({})
+        if action == "clear_history":
+            # Check the active ID under the write lock before deleting any history.
+            if type(x.get("session")) is not int or x["session"] != s or x.get("confirm") is not True:
+                return send({"error": "세션을 확인하세요 / Refresh and confirm again"}, 409)
+            for table in ("answers", "presenters", "attempts", "access", "pins", "assignments", "session_names"):
+                c.execute(f"DELETE FROM {table} WHERE session != ?", (s,))
+            deleted = c.execute("DELETE FROM settings WHERE id != ?", (s,)).rowcount
+            return send({"deleted": deleted})
         if action == "setup":
+            new_id = last_id + 1
+            name = x.get("name", f"Session {new_id}")
+            if not isinstance(name, str) or not 1 <= len(name.strip()) <= 80 or not name.isprintable():
+                raise ValueError
             if (
                 x["session"] != s
                 or not 1 <= x["count"] <= 100
@@ -431,20 +485,30 @@ def run(x):
                 raise ValueError
             c.execute(
                 "INSERT INTO settings VALUES(?,?,?)",
-                (s + 1, x["count"], json.dumps(x["cases"])),
+                (new_id, x["count"], json.dumps(x["cases"])),
             )
             c.execute(
-                "INSERT INTO access VALUES(?,?)", (s + 1, secrets.token_urlsafe(16))
+                "INSERT INTO access VALUES(?,?)", (new_id, secrets.token_urlsafe(16))
             )
-            ensure_pin(c, s + 1)
+            c.execute("INSERT INTO session_names VALUES(?,?)", (new_id, name.strip()))
+            ensure_pin(c, new_id)
+            c.execute("UPDATE workshop_state SET active=?, last_id=?", (new_id, new_id))
             c.execute("DELETE FROM join_failures")
             c.execute(
-                "INSERT INTO assignments VALUES(?,?)", (s + 1, json.dumps(choices))
+                "INSERT INTO assignments VALUES(?,?)", (new_id, json.dumps(choices))
             )
             c.commit()
             return send({})
         if action == "dashboard":
+            sessions = [
+                {"id": i, "name": name or f"Session {i}"}
+                for i, name in c.execute(
+                    "SELECT id,name FROM settings LEFT JOIN session_names ON session=id ORDER BY id DESC"
+                )
+            ]
             sid = x.get("sid") or s
+            if not any(item["id"] == sid for item in sessions):
+                return send({"error": "삭제된 세션 / Session removed. Reload the dashboard."}, 404)
             rows = [
                 dict(rid=i, **json.loads(a), notes=b)
                 for i, a, b in c.execute(
@@ -467,6 +531,7 @@ def run(x):
                         "SELECT groups_count FROM settings WHERE id=?", (sid,)
                     ).fetchone()[0],
                     "latest": s,
+                    "sessions": sessions,
                 }
             )
         if action == "test":
@@ -481,7 +546,8 @@ def run(x):
             return feedback(
                 {
                     "case": "A teammate questions a deadline.",
-                    "country": "Japan",
+                    "home_country": "South Korea / 대한민국",
+                    "country": "Japan / 일본",
                     "unit": "Sales",
                     "thought": "I would ask privately what schedule would work.",
                 }
@@ -506,6 +572,7 @@ def run(x):
                     "count": g,
                     "cases": cases,
                     "assignments": choices,
+                    "countries": countries,
                     "answer": json.loads(row[0]) if row else None,
                     "notes": p and p[0],
                     "ai": bool(api),
@@ -526,7 +593,7 @@ def run(x):
             return send({})
         if action != "save":
             raise ValueError
-        d = {k: x[k] for k in ["group", "country", "unit", "thought"]}
+        d = {k: x[k] for k in ["group", "home_country", "country", "unit", "thought"]}
         if (
             not all(
                 isinstance(v, str) and 0 < len(v.strip()) <= 6000 for v in d.values()
@@ -539,7 +606,13 @@ def run(x):
         )
         if x.get("scenario", d["scenario"]) != d["scenario"]:
             raise ValueError
-        if row and any(json.loads(row[0])[k] != d[k] for k in d if k != "thought"):
+        previous = json.loads(row[0]) if row else {}
+        # Older responses have only the comparison country. Let them add home once.
+        if d["home_country"] not in countries or (
+            d["country"] not in countries and d["country"] != previous.get("country")
+        ):
+            raise ValueError
+        if any(previous[k] != d[k] for k in d if k in previous and k != "thought"):
             raise ValueError
         case = cases[int(d["scenario"]) - 1]
         d["case"] = case

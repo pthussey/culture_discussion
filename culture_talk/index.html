@@ -1,11 +1,11 @@
 <!doctype html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Culture Talk · 글로벌 리더십</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#f4f6f9;color:#182849;font:16px/1.6 system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header{max-width:864px;margin:auto;padding:20px}strong{font-size:23px;letter-spacing:-1px}strong:before{content:"◒";color:#2763e6;margin-right:7px}main{max-width:864px;margin:auto;padding:0 20px 60px}section,article{padding:clamp(19px,4vw,34px);border-radius:20px;margin-bottom:18px;background:white;border:1px solid #dee5ef}article{position:relative;overflow:hidden;background:#132e62;color:white;border:none}article svg{position:absolute;right:-32px;top:-36px;width:270px;transform:rotate(-23deg);opacity:.75}article>*:not(svg){position:relative}small{font-weight:600;color:#586880;font-size:14px}article small{color:#aecfff;letter-spacing:2px;font-size:11px}h1,h2,p{margin:6px 0 14px}h1{font-size:clamp(26px,5vw,37px);letter-spacing:-1px}h2{font-size:21px}b{color:#245ac9;font-size:15px;margin-right:10px}label{display:block;font-weight:650;margin:10px 0}select,textarea,input,button{font:inherit;color:inherit;background:white;border:1px solid #cfd8e6;border-radius:11px;padding:12px;width:100%;margin:6px 0;font-weight:400}textarea{min-height:154px;resize:vertical;display:block}button{cursor:pointer;font-weight:650;width:auto;font-size:14px}button:hover{border-color:#2860e0}.primary,.on{background:#215bd7;color:white;border-color:#215bd7}.primary{width:100%;font-size:16px;padding:15px}button:disabled{opacity:.6}input[type=checkbox]{width:21px;height:21px;vertical-align:middle}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.grid label{min-width:0}aside{background:#eef4ff;border-radius:12px;padding:18px;white-space:pre-wrap;margin-top:14px}p{white-space:pre-wrap}#qr svg{width:min(100%,370px);height:auto;display:block;margin:auto}.show{font-size:clamp(26px,4vw,48px)}a{color:#245ac9} [hidden]{display:none!important}@media(max-width:600px){.grid{display:block}article svg{opacity:.25}main{padding:0 13px 40px}header{padding:12px 16px}button{padding:11px}h2 small{display:block}}
-.picker{position:relative;grid-column:1/-1}
-#matches{position:absolute;z-index:2;width:100%;max-height:min(260px,36vh);overflow:auto;background:white;border:1px solid #cfd8e6;border-radius:11px;box-shadow:0 8px 24px #132e6224}
-#matches div{padding:10px 14px;cursor:pointer}
-#matches [aria-selected=true],#matches div:hover{background:#eef4ff;color:#215bd7}
-#matches div{min-height:46px}
+.picker{position:relative;min-width:0}
+.matches{position:absolute;z-index:2;width:100%;max-height:min(260px,36vh);overflow:auto;background:white;border:1px solid #cfd8e6;border-radius:11px;box-shadow:0 8px 24px #132e6224}
+.matches div{padding:10px 14px;cursor:pointer}
+.matches [aria-selected=true],.matches div:hover{background:#eef4ff;color:#215bd7}
+.matches div{min-height:46px}
 #entry{max-width:480px;margin:5vh auto;text-align:center}
 #pin{text-align:center;font:600 32px monospace;letter-spacing:.25em;padding-left:.55em}
 #joinError{color:#a32626}
@@ -22,10 +22,24 @@
 body:has(.project){overflow:hidden}
 @media(max-width:640px){.routes{display:block}.manual{border:0;padding:0}#board #qr svg{width:min(100%,32vh)}}
 @media(max-width:600px){input,select,textarea{font-size:16px}button{min-height:44px}nav label{width:100%}}
+#steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:16px}
+#steps button{margin:0;padding:10px 3px}
+#steps span{display:block;font-size:13px;font-weight:500}
+#context{padding:16px 20px}
+#context label{flex:1;min-width:0;margin:0}
+#context select{margin:0}
+#context nav{flex-wrap:nowrap}
+#entry p{font-size:15px;color:#405575}
+.guidance ol{padding-left:1.5em;margin:6px 0 0}
+.guidance li+li{margin-top:6px}
+.guidance [lang=en]{border-top:1px solid #dee5ef;padding-top:16px;margin-top:16px}
+.guidance p:last-child{margin-bottom:0}
+#cleanup{margin-top:30px;border-top:1px solid #dee5ef;padding-top:20px}
+#clearHistory{color:#a32626;border-color:#e6baba}
+@media(max-width:540px){#steps{gap:3px}#steps button{font-size:12px;padding:10px 0}#steps span{font-size:11px}#context{padding:12px}}
 </style>
 <header><strong>Culture Talk</strong><button id=mode>강사 / Instructor</button></header><main id=root></main>
 <script>
-const countries=["Afghanistan / 아프가니스탄","Albania / 알바니아","Algeria / 알제리","American Samoa / 아메리칸 사모아","Andorra / 안도라","Angola / 앙골라","Anguilla / 앵귈라","Antarctica / 남극 대륙","Antigua & Barbuda / 앤티가 바부다","Argentina / 아르헨티나","Armenia / 아르메니아","Aruba / 아루바","Australia / 오스트레일리아","Austria / 오스트리아","Azerbaijan / 아제르바이잔","Bahamas / 바하마","Bahrain / 바레인","Bangladesh / 방글라데시","Barbados / 바베이도스","Belarus / 벨라루스","Belgium / 벨기에","Belize / 벨리즈","Benin / 베냉","Bermuda / 버뮤다","Bhutan / 부탄","Bolivia / 볼리비아","Bosnia & Herzegovina / 보스니아 헤르체고비나","Botswana / 보츠와나","Bouvet Island / 부베섬","Brazil / 브라질","British Indian Ocean Territory / 영국령 인도양 지역","British Virgin Islands / 영국령 버진아일랜드","Brunei / 브루나이","Bulgaria / 불가리아","Burkina Faso / 부르키나파소","Burundi / 부룬디","Cambodia / 캄보디아","Cameroon / 카메룬","Canada / 캐나다","Cape Verde / 카보베르데","Caribbean Netherlands / 네덜란드령 카리브","Cayman Islands / 케이맨 제도","Central African Republic / 중앙 아프리카 공화국","Chad / 차드","Chile / 칠레","China / 중국","Christmas Island / 크리스마스섬","Cocos (Keeling) Islands / 코코스 제도","Colombia / 콜롬비아","Comoros / 코모로","Congo - Brazzaville / 콩고-브라자빌","Congo - Kinshasa / 콩고-킨샤사","Cook Islands / 쿡 제도","Costa Rica / 코스타리카","Croatia / 크로아티아","Cuba / 쿠바","Curaçao / 퀴라소","Cyprus / 키프로스","Czechia / 체코","Côte d’Ivoire / 코트디부아르","Denmark / 덴마크","Djibouti / 지부티","Dominica / 도미니카","Dominican Republic / 도미니카 공화국","Ecuador / 에콰도르","Egypt / 이집트","El Salvador / 엘살바도르","Equatorial Guinea / 적도 기니","Eritrea / 에리트리아","Estonia / 에스토니아","Eswatini / 에스와티니","Ethiopia / 에티오피아","Falkland Islands / 포클랜드 제도","Faroe Islands / 페로 제도","Fiji / 피지","Finland / 핀란드","France / 프랑스","French Guiana / 프랑스령 기아나","French Polynesia / 프랑스령 폴리네시아","French Southern Territories / 프랑스령 남방 지역","Gabon / 가봉","Gambia / 감비아","Georgia / 조지아","Germany / 독일","Ghana / 가나","Gibraltar / 지브롤터","Greece / 그리스","Greenland / 그린란드","Grenada / 그레나다","Guadeloupe / 과들루프","Guam / 괌","Guatemala / 과테말라","Guernsey / 건지","Guinea / 기니","Guinea-Bissau / 기니비사우","Guyana / 가이아나","Haiti / 아이티","Heard & McDonald Islands / 허드 맥도널드 제도","Honduras / 온두라스","Hong Kong SAR China / 홍콩(중국 특별행정구)","Hungary / 헝가리","Iceland / 아이슬란드","India / 인도","Indonesia / 인도네시아","Iran / 이란","Iraq / 이라크","Ireland / 아일랜드","Isle of Man / 맨섬","Israel / 이스라엘","Italy / 이탈리아","Jamaica / 자메이카","Japan / 일본","Jersey / 저지","Jordan / 요르단","Kazakhstan / 카자흐스탄","Kenya / 케냐","Kiribati / 키리바시","Kuwait / 쿠웨이트","Kyrgyzstan / 키르기스스탄","Laos / 라오스","Latvia / 라트비아","Lebanon / 레바논","Lesotho / 레소토","Liberia / 라이베리아","Libya / 리비아","Liechtenstein / 리히텐슈타인","Lithuania / 리투아니아","Luxembourg / 룩셈부르크","Macao SAR China / 마카오(중국 특별행정구)","Madagascar / 마다가스카르","Malawi / 말라위","Malaysia / 말레이시아","Maldives / 몰디브","Mali / 말리","Malta / 몰타","Marshall Islands / 마셜 제도","Martinique / 마르티니크","Mauritania / 모리타니","Mauritius / 모리셔스","Mayotte / 마요트","Mexico / 멕시코","Micronesia / 미크로네시아","Moldova / 몰도바","Monaco / 모나코","Mongolia / 몽골","Montenegro / 몬테네그로","Montserrat / 몬트세라트","Morocco / 모로코","Mozambique / 모잠비크","Myanmar (Burma) / 미얀마","Namibia / 나미비아","Nauru / 나우루","Nepal / 네팔","Netherlands / 네덜란드","New Caledonia / 뉴칼레도니아","New Zealand / 뉴질랜드","Nicaragua / 니카라과","Niger / 니제르","Nigeria / 나이지리아","Niue / 니우에","Norfolk Island / 노퍽섬","North Korea / 북한","North Macedonia / 북마케도니아","Northern Mariana Islands / 북마리아나제도","Norway / 노르웨이","Oman / 오만","Pakistan / 파키스탄","Palau / 팔라우","Palestinian Territories / 팔레스타인 지구","Panama / 파나마","Papua New Guinea / 파푸아뉴기니","Paraguay / 파라과이","Peru / 페루","Philippines / 필리핀","Pitcairn Islands / 핏케언 제도","Poland / 폴란드","Portugal / 포르투갈","Puerto Rico / 푸에르토리코","Qatar / 카타르","Romania / 루마니아","Russia / 러시아","Rwanda / 르완다","Réunion / 레위니옹","Samoa / 사모아","San Marino / 산마리노","Saudi Arabia / 사우디아라비아","Senegal / 세네갈","Serbia / 세르비아","Seychelles / 세이셸","Sierra Leone / 시에라리온","Singapore / 싱가포르","Sint Maarten / 신트마르턴","Slovakia / 슬로바키아","Slovenia / 슬로베니아","Solomon Islands / 솔로몬 제도","Somalia / 소말리아","South Africa / 남아프리카","South Georgia & South Sandwich Islands / 사우스조지아 사우스샌드위치 제도","South Korea / 대한민국","South Sudan / 남수단","Spain / 스페인","Sri Lanka / 스리랑카","St. Barthélemy / 생바르텔레미","St. Helena / 세인트헬레나","St. Kitts & Nevis / 세인트키츠 네비스","St. Lucia / 세인트루시아","St. Martin / 생마르탱","St. Pierre & Miquelon / 생피에르 미클롱","St. Vincent & Grenadines / 세인트빈센트그레나딘","Sudan / 수단","Suriname / 수리남","Svalbard & Jan Mayen / 스발바르제도-얀마웬섬","Sweden / 스웨덴","Switzerland / 스위스","Syria / 시리아","São Tomé & Príncipe / 상투메 프린시페","Taiwan / 대만","Tajikistan / 타지키스탄","Tanzania / 탄자니아","Thailand / 태국","Timor-Leste / 동티모르","Togo / 토고","Tokelau / 토켈라우","Tonga / 통가","Trinidad & Tobago / 트리니다드 토바고","Tunisia / 튀니지","Turkmenistan / 투르크메니스탄","Turks & Caicos Islands / 터크스 케이커스 제도","Tuvalu / 투발루","Türkiye / 튀르키예","U.S. Outlying Islands / 미국령 해외 제도","U.S. Virgin Islands / 미국령 버진아일랜드","Uganda / 우간다","Ukraine / 우크라이나","United Arab Emirates / 아랍에미리트","United Kingdom / 영국","United States / 미국","Uruguay / 우루과이","Uzbekistan / 우즈베키스탄","Vanuatu / 바누아투","Vatican City / 바티칸 시국","Venezuela / 베네수엘라","Vietnam / 베트남","Wallis & Futuna / 왈리스-푸투나 제도","Western Sahara / 서사하라","Yemen / 예멘","Zambia / 잠비아","Zimbabwe / 짐바브웨","Åland Islands / 올란드 제도"]
 
 const $=id=>document.getElementById(id),root=$('root'),mode=$('mode')
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -35,7 +49,7 @@ const sourceLink=(url,label)=>`<a href="${esc(url)}" target="_blank" rel="noopen
 const links=a=>(a.urls||[]).map((u,i)=>sourceLink(u,'출처 / Source '+(i+1))).join(' · ')
 function feedbackText(a){
  if(!a.comment)return esc(a.issue||'AI 피드백 없음 / AI feedback unavailable.')
- const chars=Array.from(a.comment)
+ const chars=Array.from(a.comment.replace(/^일반 피드백 \/ General coaching(?=\n)/,'피드백 및 제안 / Feedback and Suggestions'))
  let html='',cursor=0
  for(const {at,source} of (a.citations||[]).slice().sort((x,y)=>x.at-y.at)){
   html+=esc(chars.slice(cursor,at).join(''))+' '+sourceLink(a.urls[source],'['+(source+1)+']')
@@ -66,11 +80,14 @@ async function call(action,data={}){
 }
 window.onunhandledrejection=e=>alert(e.reason.message)
 function showEntry(){
- root.innerHTML=`<section id=entry><h2>워크숍 참여 / Join workshop</h2>
- <form id=joinForm><label for=pin>참여 코드 / Workshop code</label>
- <input id=pin inputmode=numeric autocomplete=one-time-code required placeholder="000 000" pattern="[0-9]{6}">
+ root.innerHTML=`<section id=entry>
+ <h2>세션 참여 / Join the session</h2>
+ <p>강사가 공유한 QR 코드를 스캔하거나<br>6자리 코드를 입력한 후 참여 버튼을 클릭하세요.</p>
+ <p lang=en>Scan your instructor’s QR code<br>or enter the 6-digit code and click Join.</p>
+ <form id=joinForm><label for=pin>참여 코드 / Session code</label>
+ <input id=pin inputmode=numeric autocomplete=one-time-code required pattern="[0-9]{6}">
  <div id=joinError role=alert></div><button class=primary>참여 / Join</button></form>
- <small>QR 코드나 초대 링크로도 참여할 수 있습니다.<br>Or scan the QR code or open the invitation link.</small></section>`
+ </section>`
  const field=$('pin'),error=$('joinError')
  field.oninput=()=>{field.value=field.value.replace(/\D/g,'').slice(0,6);error.textContent=''}
  $('joinForm').onsubmit=async e=>{
@@ -86,9 +103,9 @@ function showEntry(){
   finally{btn.disabled=false}
  }
 }
-const fields={group:['조','Group'],unit:['법인 유형','Subsidiary Type'],country:['파견 국가','Dispatch Country']}
-function countrySearch(){
- const input=$('country'),menu=$('matches')
+const fields={group:['조','Group'],unit:['법인 유형','Subsidiary Type'],home_country:['모국','Home Country'],country:['비교 국가','Comparison Country']}
+function countrySearch(id){
+ const input=$(id),menu=$(id+'-matches'),countries=state.countries
  let items=[],active=-1
  function close(){
   menu.hidden=true
@@ -107,7 +124,7 @@ function countrySearch(){
   items=valid?countries:countries.filter(c=>c.toLowerCase().includes(query))
   active=-1
   input.removeAttribute('aria-activedescendant')
-  menu.innerHTML=items.map((c,i)=>`<div id="place${i}" role=option aria-selected=false>${esc(c)}</div>`).join('')||'<div role=status>검색 결과 없음 / No matches</div>'
+  menu.innerHTML=items.map((c,i)=>`<div id="${id}-place${i}" data-index="${i}" role=option aria-selected=false>${esc(c)}</div>`).join('')||'<div role=status>검색 결과 없음 / No matches</div>'
   menu.hidden=false
   menu.scrollTop=0
   input.setAttribute('aria-expanded','true')
@@ -117,7 +134,7 @@ function countrySearch(){
  input.oninput=search
  input.onblur=close
  menu.onmousedown=e=>e.preventDefault()
- menu.onclick=e=>{if(e.target.matches('[role=option]'))choose(+e.target.id.slice(5))}
+ menu.onclick=e=>{if(e.target.matches('[role=option]'))choose(+e.target.dataset.index)}
  input.onkeydown=e=>{
   if(e.isComposing||e.keyCode===229)return
   if(e.key==='Escape'){close();return}
@@ -143,28 +160,56 @@ async function start(){
  state=await call('load')
  if(!state||mode.dataset.admin)return
  let a=state.answer,lists={group:numbers(state.count),unit:['영업 / Sales','연구개발 / R&D','생산 / Production']}
- root.innerHTML=`<article><svg viewBox="0 0 240 240" fill="none" stroke="#73bafa" stroke-width="1.2"><circle cx="120" cy="120" r="110"/>${[25,53,82,102].map(r=>'<ellipse cx="120" cy="120" rx="'+r+'" ry="110"/><ellipse cx="120" cy="120" ry="'+r+'" rx="110"/>').join('')}</svg><small>GLOBAL LEADERSHIP WORKSHOP</small><h1>문화 간 소통 워크숍</h1><span>Cross-cultural communication</span></article>
+ root.innerHTML=`<article><svg viewBox="0 0 240 240" fill="none" stroke="#73bafa" stroke-width="1.2"><circle cx="120" cy="120" r="110"/>${[25,53,82,102].map(r=>'<ellipse cx="120" cy="120" rx="'+r+'" ry="110"/><ellipse cx="120" cy="120" ry="'+r+'" rx="110"/>').join('')}</svg></article>
 <form id=reflection><section><h2><b>01</b>토론 설정 <small>Discussion setup</small></h2><div class=grid>${Object.keys(lists).map(k=>`<label>${fields[k][0]} <small>/ ${fields[k][1]}</small><select required id="${k}"><option value="">선택 / Select</option>${options(lists[k])}</select></label>`).join('')}
-<div class=picker><label for=country>파견 국가 <small>/ Dispatch Country</small></label>
-<input required id=country role=combobox aria-autocomplete=list aria-expanded=false aria-controls=matches autocomplete=off placeholder="국가 검색 / Search in English or Korean">
-<div id=matches role=listbox hidden></div></div></div>
-<aside id=story aria-live=polite>조를 선택하면 상황이 표시됩니다 / Select your group to see your scenario.</aside></section>
-<section><h2><b>02</b>나의 생각 <small>Individual reflection</small></h2>어떻게 대응하시겠습니까? / How would you respond?
+${['home_country','country'].map(id=>`<div class=picker>
+<label for="${id}">${fields[id][0]} <small>/ ${fields[id][1]}</small></label>
+<input required id="${id}" role=combobox aria-autocomplete=list aria-expanded=false aria-controls="${id}-matches" autocomplete=off placeholder="국가 검색 / Search in English or Korean">
+<div class=matches id="${id}-matches" role=listbox hidden></div></div>`).join('')}</div>
+<h3 id=storyLabel style="font-size:1em;margin:10px 0 0;font-weight:650">상황 <small>/ Scenario</small></h3>
+<aside id=story aria-labelledby=storyLabel aria-live=polite>조를 선택하면 상황이 표시됩니다 / Select your group to see your scenario.</aside></section>
+<section><h2><b>02</b>나의 생각 <small>Individual reflection</small></h2>이 상황에서 어떻게 대응하시겠습니까? / How would you respond in this scenario?
 <textarea id=thought required maxlength=6000 aria-label="나의 생각 / Reflection" placeholder="생각을 적어 주세요… / Write your thoughts…"></textarea>
-<small>강사가 저장한 내용을 볼 수 있습니다. 개인정보나 기밀은 제외하세요. / Your instructor can see saved responses. Omit personal or confidential details. ${state.ai?'입력 내용은 OpenAI로 전송됩니다. / Responses go to OpenAI for feedback.':'AI 미연결 / AI is offline.'}</small>
+<small>강사가 저장한 내용을 볼 수 있습니다. 개인정보나 기밀은 제외하세요. ${state.ai?'입력 내용은 OpenAI로 전송됩니다.':'AI 미연결'}<br>
+<span lang=en>Your instructor can see saved responses. Omit personal or confidential details. ${state.ai?'Responses go to OpenAI for feedback.':'AI is offline.'}</span></small>
 <button id=save class=primary>저장 및 피드백 / Save & get feedback →</button></section></form>
 <div id=after hidden><section><h2><b>03</b>AI 피드백 <small>AI feedback</small></h2><div id=comment aria-live=polite></div></section>
-<section><h2><b>04</b>조별 토론 <small>Group discussion</small></h2>각자의 생각과 피드백을 공유하세요. / Discuss your ideas and feedback together.
-<label><input type=checkbox id=presenter> 발표자 / Presenter?</label><div id=panel hidden><textarea maxlength=6000 id=notes aria-label="Presenter notes" placeholder="발표 내용 / Notes for the main screen"></textarea><button class=primary id=publish>발표 내용 저장 / Save presenter notes</button><small id=status role=status></small></div></section></div>`
- countrySearch()
+<section class=guidance><h2><b>04</b>조별 토론 <small>Group discussion</small></h2>
+<p>조원들과 한자리에 모여 대면으로 토론하세요.</p>
+<p>각자 작성한 답변과 AI 피드백을 참고해 주어진 상황에서 어떻게 대응하는 것이 가장 좋을지 서로 의견을 나누세요.</p>
+<div>다음 질문을 중심으로 토론하세요.</div>
+<ol>
+<li>어떤 문화적 차이가 이 상황에 영향을 미치고 있나요?</li>
+<li>상대방은 이 상황을 어떻게 받아들일까요?</li>
+<li>어떤 대응 방법을 시도해 보면 좋을까요?</li>
+</ol>
+<div lang=en>
+<p>Gather with your group members for an in-person discussion.</p>
+<p>Refer to your individual response and AI feedback. Share your thoughts on the best course of action in this scenario.</p>
+<div>In your group discussion, consider these questions.</div>
+<ol>
+<li>What cultural differences are contributing to this situation?</li>
+<li>How might the other party perceive this situation?</li>
+<li>What would be a good course of action to try?</li>
+</ol></div></section>
+<section class=guidance><h2><b>05</b>발표자 선정 <small>Presenter selection</small></h2>
+<p>조원 중 한 명을 발표자로 선정하세요. 선정된 발표자만 아래 상자에 체크하세요.</p>
+<p lang=en>Choose one person from your group to present. Only the selected presenter should check the box below.</p>
+<label><input type=checkbox id=presenter aria-controls=panel> 발표자 / Presenter</label></section>
+<section class=guidance id=panel hidden><h2><b>06</b>발표 내용 작성 <small>Presentation content entry</small></h2>
+<p>주어진 상황에 어떻게 대응할지 조원들과 논의한 의견을 간단히 정리해 작성하세요.</p>
+<p lang=en>Write summary notes on your group’s ideas for handling this scenario.</p>
+<textarea maxlength=6000 id=notes aria-label="발표 내용 / Presenter notes" placeholder="발표 내용 / Notes for the main screen"></textarea><button class=primary id=publish>발표 내용 저장 / Save presenter notes</button><small id=status role=status></small></section></div>`
+ countrySearch('home_country')
+ countrySearch('country')
  const prompt=$('story').textContent
  const show=()=>{
   const n=a?.scenario||state.assignments[$('group').value-1]
-  $('story').textContent=n?'상황 / Scenario '+n+'\n'+(a?.case||state.cases[n-1]):prompt
+  $('story').textContent=n?(a?.case||state.cases[n-1]):prompt
  }
  $('group').onchange=show
  function render(v){
- for(let k in fields){$(k).value=v[k];$(k).disabled=true}
+ for(let k in fields){$(k).value=v[k]??'';$(k).disabled=!!v[k]}
  show();$('after').hidden=false
  $('comment').innerHTML='<small>저장 완료 / Reflection saved</small><aside>'+feedbackText(v)+'</aside>'+links(v)
  }
@@ -192,19 +237,49 @@ mode.onclick=()=>{
  root.innerHTML='<section><form id=login><label>강사 키 / Instructor key<input id=secret type=password required></label><button class=primary>대시보드 / Dashboard</button></form></section>'
  $('login').onsubmit=async e=>{e.preventDefault();key=$('secret').value;state=await call('load');if(state)await dashboard()}
 }
-async function dashboard(view='present'){
- const d=await call('dashboard',{sid});sessionStorage.bridgeCode=d.code;sid=sid||d.latest
- root.innerHTML=`<section><nav><label>세션 / Session <select id=sessions>${options(numbers(d.latest))}</select></label><button id=refresh>↻ 새로고침 / Refresh</button></nav>${['발표 / Present','개인 응답 / Responses','설정 / Setup','참여 / QR'].map((x,i)=>`<button data-view="${['present','all','setup','join'][i]}">${x}</button>`).join(' ')}</section><section id=screen></section>`
- $('sessions').value=sid;$('sessions').onchange=e=>{sid=+e.target.value;group=1;dashboard(view)}
- $('refresh').onclick=()=>dashboard(view)
- $('refresh').closest('section').insertAdjacentHTML('beforeend',`
- <nav style="margin-top:16px;border-top:1px solid #dee5ef">
- <label>내보내기 / Export<select id=scope>
- <option value="${sid}">세션 / Session ${sid}</option>
- <option value="all">모든 세션 / All sessions</option>
+async function dashboard(view='setup'){
+ const d=await call('dashboard',{sid})
+ const current=d.sessions.find(item=>item.id===d.latest)
+ if(current)sessionStorage.bridgeCode=d.code
+ else delete sessionStorage.bridgeCode
+ if(!sid){sid=d.latest;group=1}
+ const selectedSession=d.sessions.find(item=>item.id===sid)
+ const archived=sid!==d.latest
+ const sessionOptions=d.sessions.map(item=>`<option value="${item.id}">${esc(item.name)}${item.id===d.latest?' · 진행 중 / Active':''}</option>`).join('')
+ const steps=[['setup','설정','Setup'],['join','참여','QR'],['all','개인 응답','Responses'],['present','발표','Present'],['export','내보내기','Export']]
+ root.innerHTML=`<nav id=steps aria-label="강사 / Instructor">${steps.map(([id,ko,en])=>
+  `<button ${(!current&&id!=='setup')||(archived&&id==='join')?'disabled':''} data-view="${id}" aria-pressed="${id===view}">${ko} <span>${en}</span></button>`).join('')}</nav>
+ <section id=context>${current?`<nav><label>세션 선택 / Select session<select id=sessions>${sessionOptions}</select></label>
+ ${['present','all'].includes(view)?'<button id=refresh>↻ 새로고침 / Refresh</button>':''}</nav>
+ ${archived?`<aside><b>보관된 세션 / Archived session</b><p>현재 진행 중 / Active: ${esc(current.name)}</p><button id=reactivate>세션 다시 열기 / Reactivate session</button></aside>`:''}`:
+ '<b>활성 세션 없음 / No active session</b><div>첫 세션을 만들어 시작하세요. / Create your first session below.</div>'}</section>
+ <section id=screen></section>`
+ if(current){
+  $('sessions').value=sid
+  $('sessions').onchange=e=>{sid=+e.target.value;group=1;dashboard(view==='join'?'setup':view)}
+  if($('refresh'))$('refresh').onclick=()=>dashboard(view)
+ }
+ if(archived)$('reactivate').onclick=async()=>{
+  if(!confirm(`“${current.name}” 세션을 종료하고 “${selectedSession.name}” 세션을 다시 열까요? 새 참여 코드가 발급됩니다.\n\nClose “${current.name}” and reactivate “${selectedSession.name}”? Saved work stays intact. A new QR link and code will replace previous invitations.`))return
+  await call('reactivate',{sid,session:d.latest,confirm:true})
+  state=await call('load');sid=0;group=1;await dashboard('join')
+ }
+ for(const b of root.querySelectorAll('[data-view]')){
+  b.className=view===b.dataset.view?'on':''
+  b.onclick=()=>{if(view!==b.dataset.view)dashboard(b.dataset.view)}
+ }
+ const screen=$('screen')
+ if(archived&&(view==='setup'||view==='join')){
+  screen.innerHTML=`<h2>${esc(selectedSession.name)}</h2><p>개인 응답, 발표 또는 내보내기를 선택하세요.<br>Choose Responses, Present or Export to review this session without reopening it.</p><button id=backToSetup>현재 세션 설정 / Back to active setup</button>`
+  $('backToSetup').onclick=()=>{sid=0;dashboard()}
+  return
+ }
+ if(view==='export'){
+ screen.innerHTML=`<h2>내보내기 / Export</h2><label>세션 / Session<select id=scope>
+ <option value="${sid}">${esc(selectedSession.name)}</option><option value="all">모든 세션 / All sessions</option>
  </select></label>
- <button class=on id=download>워크숍 데이터 다운로드 / Download Workshop Data</button>
- </nav><small id=downloadStatus role=status>Excel (.xlsx) · 개인 응답 포함 / Includes private responses</small>`)
+ <button class=primary id=download>워크숍 데이터 다운로드 / Download Workshop Data</button>
+ <small id=downloadStatus role=status>Excel (.xlsx) · 개인 응답 포함 / Includes private responses</small>`
  $('download').onclick=async e=>{
   const button=e.currentTarget,status=$('downloadStatus'),scope=$('scope')
   const selected=scope.value==='all'?'all':Number(scope.value)
@@ -226,9 +301,7 @@ async function dashboard(view='present'){
   }catch(err){status.textContent=err.message}
   finally{button.disabled=scope.disabled=false}
  }
- for(let b of root.querySelectorAll('[data-view]')){b.className=view===b.dataset.view?'on':'';b.onclick=()=>dashboard(b.dataset.view)}
- let screen=$('screen')
- if(view==='present'){
+ }else if(view==='present'){
  screen.innerHTML=numbers(d.count).map(i=>`<button data-g="${i}">${i}조${d.rows.some(r=>+r.group===i&&r.notes)?' •':''}</button>`).join(' ')+'<div id=slide></div>'
  function select(i){
  group=i
@@ -239,13 +312,30 @@ async function dashboard(view='present'){
  for(let b of screen.querySelectorAll('button'))b.onclick=()=>select(+b.dataset.g)
  select(group)
  }else if(view==='all'){
- screen.innerHTML='<h2>개인 응답 / Responses ('+d.rows.length+')</h2>'+d.rows.map(r=>`<details><summary>${esc(r.group)}조 · #${r.rid} · ${esc(r.country)} · ${esc(r.unit)} · 상황 / Scenario ${esc(r.scenario)}</summary><aside>${esc(r.case)}</aside><h3>생각 / Reflection</h3><p>${esc(r.thought)}</p><h3>AI</h3><p>${feedbackText(r)}</p>${links(r)}${r.notes!=null?'<h3>발표 / Presenter</h3><p>'+esc(r.notes)+'</p>':''}</details><hr>`).join('')
+ screen.innerHTML='<h2>개인 응답 / Responses ('+d.rows.length+')</h2>'+d.rows.map(r=>`<details><summary>${esc(r.group)}조 · #${r.rid} · ${esc(r.home_country||'미기록 / Not recorded')} → ${esc(r.country)} · ${esc(r.unit)} · 상황 / Scenario ${esc(r.scenario)}</summary><aside>${esc(r.case)}</aside><h3>생각 / Reflection</h3><p>${esc(r.thought)}</p><h3>AI</h3><p>${feedbackText(r)}</p>${links(r)}${r.notes!=null?'<h3>발표 / Presenter</h3><p>'+esc(r.notes)+'</p>':''}</details><hr>`).join('')
  }else if(view==='setup'){
- screen.innerHTML=`<h2>AI 연결 확인 / Check AI</h2>
+ screen.innerHTML=`<h2>새 세션 / New session</h2><label>세션 이름 / Session name<input id=sessionName required maxlength=80 placeholder="예: 서울 리더십 워크숍 / Seoul leadership workshop"></label><label>조 수 / Groups<input type=number min=1 max=100 id=count value="${state.count}"></label>상황 사이에 --- 입력 / Separate scenarios with --- on its own line<textarea style="height:340px" id=cases placeholder="첫 번째 상황을 입력하세요 / Enter your first scenario">${esc(state.cases.join('\n---\n'))}</textarea><h3>조별 상황 배정 / Assign scenarios by group</h3><div class=grid id=assignments></div><button class=primary id=create>새 세션 시작 / Start new session</button><div id=tools><hr><h2>AI 연결 확인 / Check AI</h2>
  <p>${esc(d.model)} · ${d.ai?'키 설정됨 / Key configured':'키 없음 / Key missing'}</p>
  <small>현재 세션 / Current session · <span id=used>${d.used}</span> / ${d.limit} AI requests</small>
  <p><button id=testAI ${!d.ai||d.used>=d.limit?'disabled':''}>AI 테스트 / Test AI (1 paid request)</button></p>
- <aside hidden id=diagnostic role=status></aside><hr><h2>새 세션 / New session</h2><label>조 수 / Groups<input type=number min=1 max=100 id=count value="${state.count}"></label>상황 사이에 --- 입력 / Separate scenarios with --- on its own line<textarea style="height:340px" id=cases>${esc(state.cases.join('\n---\n'))}</textarea><h3>조별 상황 배정 / Assign scenarios by group</h3><div class=grid id=assignments></div><button class=primary id=create>새 세션 시작 / Start new session</button>`
+ <aside hidden id=diagnostic role=status></aside>
+ <div id=cleanup><h2>이전 세션 / Previous sessions</h2>
+ <p>현재 세션은 유지됩니다. 먼저 필요한 데이터를 내보내세요.<br>The current session stays open. Export any records you need first.</p>
+ <button id=clearHistory ${d.sessions.length===1?'disabled':''}>이전 세션 모두 삭제 / Delete previous sessions (${d.sessions.length-1})</button>
+ <div id=clearStatus role=status></div></div></div>`
+ $('tools').hidden=!current
+ $('cleanup').hidden=d.sessions.length<2
+ $('clearHistory').onclick=async e=>{
+  const button=e.currentTarget,n=d.sessions.length-1
+  if(!confirm(`이전 세션 ${n}개와 모든 응답, 발표 메모를 영구 삭제할까요? 현재 세션은 유지됩니다. 복구할 수 없습니다.\n\nPermanently delete all ${n} previous sessions, including responses and presenter notes? This cannot be undone. Keep current session: ${current.name}.`))return
+  button.disabled=true
+  try{
+   const result=await call('clear_history',{session:d.latest,confirm:true})
+   for(const opt of Array.from($('sessions').options))if(+opt.value!==d.latest)opt.remove()
+   button.hidden=true
+   $('clearStatus').textContent='삭제 완료 / Sessions deleted: '+result.deleted
+  }catch(err){button.disabled=false;throw err}
+ }
  $('testAI').onclick=async e=>{
   const btn=e.currentTarget,box=$('diagnostic')
   btn.disabled=true
@@ -279,15 +369,17 @@ async function dashboard(view='present'){
  $('count').oninput=$('cases').oninput=refresh
  refresh()
  $('create').onclick=async()=>{
- if(!confirm('기존 세션이 종료됩니다. / Close current session? Prior responses remain archived.'))return
+ const field=$('sessionName'),name=field.value.trim()
+ if(!name){field.value='';field.reportValidity();return}
+ if(current&&!confirm('기존 세션이 종료됩니다. / Close current session? Prior responses remain archived.'))return
  const assignments=Array.from($('assignments').querySelectorAll('select'),el=>+el.value)
- await call('setup',{count:+$('count').value,cases:scenarios(),assignments})
+ await call('setup',{name,count:+$('count').value,cases:scenarios(),assignments})
  state=await call('load');sid=0;group=1;dashboard('join')
  }
  }else{
  const url=location.origin+'/#join='+encodeURIComponent(d.code)
  screen.innerHTML=`<div id=board>
- <h2>워크숍 참여 / Join workshop</h2>
+ <h2>${esc(current.name)}</h2>
  <div class=routes>
  <div>QR 코드 스캔<small>Scan the QR code</small><div id=qr></div></div>
  <div class=manual>또는 다음 주소로 접속<small>Or visit</small>
