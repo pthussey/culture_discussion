@@ -2,7 +2,7 @@
 
 Windows verified clean main against origin at 2a79143. The interface, Excel exports and application directory were renamed. Keep bridge.db and browser storage keys for continuity.
 
-**Next step** — GitHub and Windows origin now use pthussey/culture_talk. Verify the Render connection before deployment. See [TODO.md](TODO.md).
+**Next step** — GitHub and Windows origin now use pthussey/culture_talk. Render follows the renamed repository. Confirm URL migration options before provisioning anything. See [TODO.md](TODO.md).
 
 ## Current application
 
@@ -14,7 +14,7 @@ Windows verified clean main against origin at 2a79143. The interface, Excel expo
 
 Windows ran all six [pilot tests](culture_talk/test_pilot.py) successfully under Python 3.12. They cover entry code rotation, the workshop flow, Excel export, feedback formats, saving through API errors and concurrent saves with request limits.
 
-This check used simulated AI responses. It did not verify live API access, Android behavior or the state of a hosted deployment. [The workshop guide](culture_talk/README.md) covers those checks. Render auto-deployment is disabled in [render.yaml](render.yaml).
+This check used simulated AI responses. It did not verify live API access, Android behavior or hosted workshop flows. Render triggered a Blueprint deployment at cfcbaf6 after the build and start paths changed. Verified the Culture Talk page title at https://bridge-workshop.onrender.com. The requested culture-talk hostname returned Not Found. [The workshop guide](culture_talk/README.md) covers those checks. Code auto-deployment is disabled in [render.yaml](render.yaml).
 
 ## Switching devices
 
