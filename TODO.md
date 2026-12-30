@@ -3,7 +3,7 @@
 - [x] Verify the Windows handoff and rename the app and source folder.
 - [x] Rename GitHub to pthussey/culture_talk and update Windows origin and AGENTS.md.
 - [ ] Verify the Cloud checkout uses the new remote.
-- [ ] Check Render repository and commands, preserve the disk and confirm culture-talk.onrender.com before replacing links. Keep the existing Blueprint service name until migration is confirmed.
+- [ ] Confirm culture-talk.onrender.com and verify the replacement before deleting bridge-workshop and its disposable test disk.
 - [ ] Rename the Windows checkout to culture_talk and recreate its virtual environment.
 
 ## Optional checks before a workshop

@@ -2,7 +2,7 @@
 
 Windows verified clean main against origin at 2a79143. The interface, Excel exports and application directory were renamed. Keep bridge.db and browser storage keys for continuity.
 
-**Next step** — GitHub and Windows origin now use pthussey/culture_talk. Render follows the renamed repository. Confirm URL migration options before provisioning anything. See [TODO.md](TODO.md).
+**Next step** — GitHub and Windows origin now use pthussey/culture_talk. Render follows the renamed repository. The Blueprint now requests a new culture-talk Starter service with a fresh 1 GB disk. Verify the assigned URL, instructor access and API configuration before retiring bridge-workshop. See [TODO.md](TODO.md).
 
 ## Current application
 

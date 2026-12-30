@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: bridge-workshop
+    name: culture-talk
     runtime: python
     plan: starter
     numInstances: 1
@@ -9,7 +9,7 @@ services:
     startCommand: python culture_talk/app.py
     healthCheckPath: /healthz
     disk:
-      name: bridge-data
+      name: culture-talk-data
       mountPath: /var/data
       sizeGB: 1
     envVars:
