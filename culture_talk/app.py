@@ -273,7 +273,7 @@ def workshop_export(sid):
         ws.sheet_view.showGridLines = False
         ws.freeze_panes = "D4"
         ws.merge_cells(start_row=1, start_column=1, end_row=1, end_column=len(columns))
-        ws["A1"] = f"Bridge   /   {scope}   /   {name}"
+        ws["A1"] = f"Culture Talk   /   {scope}   /   {name}"
         ws["A1"].font = Font(name="Calibri", bold=True, size=15, color="FFFFFF")
         ws["A1"].fill = PatternFill("solid", fgColor="132E62")
         ws.row_dimensions[1].height = 29
@@ -368,7 +368,7 @@ def workshop_export(sid):
     return send_file(
         output,
         as_attachment=True,
-        download_name=f"Bridge-{scope.lower().replace(' ', '-')}.xlsx",
+        download_name=f"Culture Talk-{scope.lower().replace(' ', '-')}.xlsx",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
 

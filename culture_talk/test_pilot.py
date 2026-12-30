@@ -135,7 +135,7 @@ class Pilot(unittest.TestCase):
         client = self.app.test_client()
         self.assertEqual(client.get("/healthz").status_code, 200)
         with client.get("/") as page:
-            self.assertIn(b"Bridge", page.data)
+            self.assertIn(b"Culture Talk", page.data)
         for action in ["dashboard", "setup", "test", "qr", "save", "load"]:
             self.assertEqual(self.post(action).status_code, 403)
         self.assertFalse(self.api.called)

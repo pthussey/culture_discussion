@@ -1,4 +1,4 @@
-# Working on Bridge
+# Working on Culture Talk
 
 ## Resume on Windows or in Cloud
 
@@ -8,15 +8,15 @@
 
 ## Run the offline checks
 
-Use Python 3.12 from the repository root. On Windows follow [Local testing](Bridge/README.md#local-testing). In Linux Cloud, create a virtual environment on first use and refresh packages when requirements change.
+Use Python 3.12 from the repository root. On Windows follow [Local testing](culture_talk/README.md#local-testing). In Linux Cloud, create a virtual environment on first use and refresh packages when requirements change.
 
 ```sh
 python3.12 -m venv .venv
-.venv/bin/python -m pip install -r Bridge/requirements.txt
-.venv/bin/python Bridge/test_pilot.py
+.venv/bin/python -m pip install -r culture_talk/requirements.txt
+.venv/bin/python culture_talk/test_pilot.py
 ```
 
-If using uv instead, run `uv venv --python 3.12 .venv` on first use and `uv pip install -r Bridge/requirements.txt`. Run the same test command. For Windows use `.venv\Scripts\python Bridge/test_pilot.py`.
+If using uv instead, run `uv venv --python 3.12 .venv` on first use and `uv pip install -r culture_talk/requirements.txt`. Run the same test command. For Windows use `.venv\Scripts\python culture_talk/test_pilot.py`.
 
 Keep keys, local databases, exports and participant content out of commits and handovers. Use fictional data. Offline tests simulate AI calls. Live AI checks can incur charges. Keep Render deployments separate from Git sync.
 

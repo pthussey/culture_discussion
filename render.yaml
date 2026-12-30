@@ -5,8 +5,8 @@ services:
     plan: starter
     numInstances: 1
     autoDeployTrigger: "off"
-    buildCommand: pip install -r Bridge/requirements.txt
-    startCommand: python Bridge/app.py
+    buildCommand: pip install -r culture_talk/requirements.txt
+    startCommand: python culture_talk/app.py
     healthCheckPath: /healthz
     disk:
       name: bridge-data

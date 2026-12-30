@@ -1,12 +1,12 @@
-# Bridge workshop pilot
+# Culture Talk workshop pilot
 
 ## Render deployment
 
-1. Push the prepared revision to GitHub. Check that the repository root contains `render.yaml` and the `Bridge` directory. Keep databases, instructor keys and API keys out of Git.
+1. Push the prepared revision to GitHub. Check that the repository root contains `render.yaml` and the `culture_talk` directory. Keep databases, instructor keys and API keys out of Git.
 2. In Render choose **New → Blueprint**, connect this repository and select the prepared branch. Use the root `render.yaml`. Review the paid Starter service and 1 GB disk charges before applying. Enter `OPENAI_API_KEY` privately when prompted.
 3. The Blueprint uses Python 3.12, Flask and Waitress. It runs one instance with `DB=/var/data/bridge.db`. The disk starts with sample scenarios and no local responses. Keep the disk mounted across restarts. Code auto-deployment is disabled. Deploy new revisions manually outside workshops.
 4. Once live, visit the service URL with `/healthz` appended. Expect `{"ok":true}`. This checks database access only. Retrieve the generated `INSTRUCTOR_KEY` from the service environment privately. It differs from the local instructor key.
-5. Open the hosted HTTPS address, select **Instructor**, sign in and open **Setup → Test AI**. This sends a fictional reflection. Each test consumes one request and may incur API charges. Both **General coaching** and feedback with citations count as success. Web search is optional. Bridge omits a separate research section when citations are missing.
+5. Open the hosted HTTPS address, select **Instructor**, sign in and open **Setup → Test AI**. This sends a fictional reflection. Each test consumes one request and may incur API charges. Both **General coaching** and feedback with citations count as success. Web search is optional. Culture Talk omits a separate research section when citations are missing.
 6. If the test fails, check the key and model permissions, credit balance and rate limits. Change `MODEL` before retirement and retest with a model supporting Responses API web search.
 
 ## Phone rehearsal
@@ -33,10 +33,10 @@ From the repository root in PowerShell with Python 3.12, install dependencies on
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -r Bridge/requirements.txt
-.venv\Scripts\python Bridge/test_pilot.py
+.venv\Scripts\python -m pip install -r culture_talk/requirements.txt
+.venv\Scripts\python culture_talk/test_pilot.py
 $env:INSTRUCTOR_KEY = Read-Host "Instructor key (16+ characters)" -MaskInput
-.venv\Scripts\python Bridge/app.py
+.venv\Scripts\python culture_talk/app.py
 ```
 
 Open http://127.0.0.1:8000 unless PORT is set. Local mode binds only to loopback. Use the hosted address for phones.
