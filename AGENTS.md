@@ -25,6 +25,7 @@ Keep keys, local databases, exports and participant content out of commits and h
 - The Windows checkout is `ProgrammingProjects/culture_talk`. Run commands from the repository root. The nested `culture_talk/` directory contains the app. Both country selectors and server validation use `culture_talk/countries.json`.
 - Use a temporary database for rehearsals. Exercise both a fresh start and existing sessions when changing storage. The active session can be older than the latest one created. Verify that archive cleanup preserves it.
 - For interface changes, review the Korean and English text together. Check the participant and presenter views separately, including step 06 after a reload.
+- For Present changes, use distinct numbered bilingual paragraphs to check page boundaries. Verify short and empty notes, resizing, keyboard navigation, disabled Next on the last page and return to the selected group. Keep reflections and presenter notes in their original language. Only AI coaching is bilingual by default.
 
 ## Release and verification
 

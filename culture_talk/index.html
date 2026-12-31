@@ -20,6 +20,20 @@
 #board.project{position:fixed;inset:0;z-index:100;width:100%;height:100%;overflow:auto;padding:2vh 3vw;display:flex;flex-direction:column;justify-content:safe center;font-size:clamp(18px,2vw,36px)}
 #board.project #qr svg{width:min(100%,60vh)}
 body:has(.project){overflow:hidden}
+#slide nav{margin-top:22px}
+#slide h1{margin:0}
+#deck{position:fixed;inset:0;z-index:110;background:#fff;color:#11264b;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:3vh 5vw;gap:2.5vh;border-top:1vh solid #215bd7}
+body:has(#deck){overflow:hidden}
+#deck h1{margin:0;font-size:clamp(20px,3.3vmin,48px);line-height:1.2}
+#deck small{display:block;font-size:clamp(14px,2.2vmin,34px)}
+#deck nav,#deck footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap}
+#deck footer{border-top:1px solid #d5dfef;padding-top:1.5vh;justify-content:center;gap:2vw}
+#deck button{margin:0;padding:8px 1.3vw;font-size:clamp(14px,1.9vmin,28px)}
+#deck button:disabled{opacity:.45;cursor:default}
+#deck output{font-weight:700;font-size:clamp(18px,2.6vmin,36px);font-variant-numeric:tabular-nums}
+#pageArea{min-width:0;min-height:0;display:grid;align-items:center;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#pageText{margin:0;line-height:1.36;font-weight:500;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:560px){#deck button span{display:none}}
 @media(max-width:640px){.routes{display:block}.manual{border:0;padding:0}#board #qr svg{width:min(100%,32vh)}}
 @media(max-width:600px){input,select,textarea{font-size:16px}button{min-height:44px}nav label{width:100%}}
 #steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:16px}
@@ -197,8 +211,8 @@ ${['home_country','country'].map(id=>`<div class=picker>
 <p lang=en>Choose one person from your group to present. Only the selected presenter should check the box below.</p>
 <label><input type=checkbox id=presenter aria-controls=panel> 발표자 / Presenter</label></section>
 <section class=guidance id=panel hidden><h2><b>06</b>발표 내용 작성 <small>Presentation content entry</small></h2>
-<p>주어진 상황에 어떻게 대응할지 조원들과 논의한 의견을 간단히 정리해 작성하세요.</p>
-<p lang=en>Write summary notes on your group’s ideas for handling this scenario.</p>
+<p>조별 토론에서 나온 핵심 내용과 새롭게 깨달은 점을 작성해 주세요. 작성한 내용은 전체 세션에서 공유할 수 있도록 화면에 표시됩니다.</p>
+<p lang=en>Please write down the key points and insights from the group discussion. These will be displayed on-screen to share in our main session.</p>
 <textarea maxlength=6000 id=notes aria-label="발표 내용 / Presenter notes" placeholder="발표 내용 / Notes for the main screen"></textarea><button class=primary id=publish>발표 내용 저장 / Save presenter notes</button><small id=status role=status></small></section></div>`
  countrySearch('home_country')
  countrySearch('country')
@@ -236,6 +250,105 @@ mode.onclick=()=>{
  mode.dataset.admin='1';mode.textContent='참가자 / Participant'
  root.innerHTML='<section><form id=login><label>강사 키 / Instructor key<input id=secret type=password required></label><button class=primary>대시보드 / Dashboard</button></form></section>'
  $('login').onsubmit=async e=>{e.preventDefault();key=$('secret').value;state=await call('load');if(state)await dashboard()}
+}
+function presentNotes(title,scenario,notes,trigger){
+ const deck=document.createElement('div')
+ deck.id='deck'
+ deck.setAttribute('role','dialog')
+ deck.setAttribute('aria-modal','true')
+ deck.setAttribute('aria-labelledby','deckTitle')
+ deck.innerHTML=`<nav><div><h1 id=deckTitle></h1><small id=deckScenario></small></div>
+ <button id=exitDeck>닫기 <span>/ Exit</span> (Esc)</button></nav>
+ <div id=pageArea><p id=pageText></p></div>
+ <footer><button id=prevPage>← 이전 <span>/ Previous</span></button>
+ <output id=pageCount aria-live=polite></output>
+ <button class=on id=nextPage>다음 <span>/ Next</span> →</button></footer>`
+ document.body.append(deck)
+ const area=$('pageArea'),text=$('pageText'),prev=$('prevPage'),next=$('nextPage')
+ $('deckTitle').textContent=title
+ $('deckScenario').textContent=scenario
+ const background=[root,document.querySelector('header')]
+ background.forEach(el=>el.inert=true)
+ const source=notes.trim()
+ const chars=typeof Intl.Segmenter==='function'
+  ?Array.from(new Intl.Segmenter().segment(source),s=>s.segment):Array.from(source)
+ let pages=[],page=0,frame
+ function display(index){
+  page=Math.max(0,Math.min(index,pages.length-1))
+  text.textContent=pages[page].value
+  $('pageCount').textContent=(page+1)+' / '+pages.length
+  prev.disabled=page===0
+  next.disabled=page===pages.length-1
+ }
+ function fits(value){
+  text.textContent=value
+  return text.offsetHeight<=area.clientHeight && text.scrollWidth<=area.clientWidth
+ }
+ function layout(){
+  if(!deck.isConnected||!area.clientHeight)return
+  const anchor=pages[page]?.start||0
+  // Use actual Korean/English line wrapping at the projector's current size.
+  const unit=Math.min(deck.clientHeight,deck.clientWidth)
+  const floor=Math.max(20,Math.round(unit*.036))
+  let low=floor,high=Math.max(floor,Math.round(unit*.075))
+  while(low<high){
+   const mid=Math.ceil((low+high)/2)
+   text.style.fontSize=mid+'px'
+   if(fits(source))low=mid
+   else high=mid-1
+  }
+  text.style.fontSize=low+'px'
+  pages=[]
+  let start=0
+  while(start<chars.length){
+   let end=start+1,limit=chars.length
+   while(end<limit){
+    const mid=Math.ceil((end+limit)/2)
+    if(fits(chars.slice(start,mid).join('')))end=mid
+    else limit=mid-1
+   }
+   // Prefer a paragraph, sentence or word boundary near the last fitting line.
+   if(end<chars.length){
+    const cutoff=start+Math.floor((end-start)*.72)
+    for(const boundary of [/\n/,/[.!?。！？]/,/\s/]){
+     let i=end
+     while(i>cutoff&&!boundary.test(chars[i-1]))i--
+     if(i>cutoff){end=i;break}
+    }
+   }
+   pages.push({start,value:chars.slice(start,end).join('').trimEnd()})
+   start=end
+   while(start<chars.length&&/^\s+$/.test(chars[start]))start++
+  }
+  display(pages.filter(p=>p.start<=anchor).length-1)
+ }
+ function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(layout)}
+ function close(){
+  cancelAnimationFrame(frame)
+  window.removeEventListener('resize',resize)
+  document.removeEventListener('keydown',keys)
+  deck.onfullscreenchange=null
+  if(document.fullscreenElement===deck)document.exitFullscreen().catch(()=>{})
+  deck.remove()
+  background.forEach(el=>el.inert=false)
+  trigger.focus({preventScroll:true})
+ }
+ function keys(e){
+  if(e.key==='Escape')return close()
+  if(['ArrowRight','PageDown','ArrowLeft','PageUp'].includes(e.key)){
+   e.preventDefault()
+   display(page+(['ArrowRight','PageDown'].includes(e.key)?1:-1))
+  }
+ }
+ prev.onclick=()=>display(page-1)
+ next.onclick=()=>display(page+1)
+ $('exitDeck').onclick=close
+ document.addEventListener('keydown',keys)
+ window.addEventListener('resize',resize)
+ deck.onfullscreenchange=()=>document.fullscreenElement===deck?resize():close()
+ deck.requestFullscreen?.().catch(()=>{}) // The fixed overlay also works in embedded browsers.
+ layout()
+ $('exitDeck').focus()
 }
 async function dashboard(view='setup'){
  const d=await call('dashboard',{sid})
@@ -305,9 +418,14 @@ async function dashboard(view='setup'){
  screen.innerHTML=numbers(d.count).map(i=>`<button data-g="${i}">${i}조${d.rows.some(r=>+r.group===i&&r.notes)?' •':''}</button>`).join(' ')+'<div id=slide></div>'
  function select(i){
  group=i
- for(let b of screen.querySelectorAll('button'))b.className=+b.dataset.g===i?'on':''
+ for(let b of screen.querySelectorAll('[data-g]'))b.className=+b.dataset.g===i?'on':''
  let a=d.rows.find(r=>+r.group===i&&r.notes!=null)
- $('slide').innerHTML=`<h1>${i}조 / Group ${i}</h1><small>${a?'상황 / Scenario '+esc(a.scenario):''}</small><p class=show>${esc(a?.notes||'발표 내용 대기 중 / Waiting for notes')}</p>`
+ const title=i+'조 / Group '+i,scenario=a?'상황 / Scenario '+a.scenario:''
+ const notes=a?.notes?.trim()
+ $('slide').innerHTML=`<nav><div><h1>${title}</h1><small>${esc(scenario)}</small></div>
+ <button class=on id=expandNotes ${notes?'':'disabled'}>전체 화면 / Full screen</button></nav>
+ <p class=show>${esc(notes||'발표 내용 대기 중 / Waiting for notes')}</p>`
+ $('expandNotes').onclick=e=>presentNotes(title,scenario,notes,e.currentTarget)
  }
  for(let b of screen.querySelectorAll('button'))b.onclick=()=>select(+b.dataset.g)
  select(group)
