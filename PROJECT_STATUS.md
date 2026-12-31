@@ -1,12 +1,20 @@
 # Culture Talk workshop pilot
 
-## Release and user testing
+## Current Render release
+
+[Culture Talk](https://culture-talk.onrender.com) is live on [a5dceb8](https://github.com/pthussey/culture_talk/commit/a5dceb8c57d3e5a29ec6445f4caafa6ffc8e6cc6). Render reported success. A temporary 502 during restart cleared. Database health returned HTTP 200 and the live page contained both revised step 06 instructions and the new presentation code. Participant entry and Setup in an existing instructor session were checked. Reload older tabs and sign back in to load the new interface.
+
+Step 06 asks the presenter to record key points and insights for on-screen sharing. Submitted notes remain in their original language. In Present, select a group and choose Full screen. Long notes split into numbered pages at a minimum font size scaled to the display. Use Previous and Next, arrow keys or Page Up and Page Down. Esc returns to the group.
+
+All 10 offline tests passed. Local browser checks with fictional bilingual notes covered single-page display, empty groups, buttons, arrow navigation and exit. At 1920 × 1080 one long sample used seven pages at 39 px. No paid AI request or live participant submission was made for this release.
+
+## Previous release and user testing
 
 [Culture Talk](https://culture-talk.onrender.com) was deployed to the existing Render service from [main commit d9af74a](https://github.com/pthussey/culture_talk/commit/d9af74a7191e0dd5d6edaf257395ec397cab3013). Render reported a successful deployment. Database health, the revised participant entry page, instructor sign-in, all five instructor tabs and the existing session were verified. The service uses a persistent 1 GB disk.
 
 The user reported that testing went very well. No specific issues were reported. Individual device, export and coaching checks were not itemized.
 
-**Next step** — Review any further workshop feedback. See [TODO.md](TODO.md) for optional rehearsals and the Cloud handoff.
+**Next step** — Check readability from the back row using the venue projector. See [TODO.md](TODO.md) for optional rehearsals and the Cloud handoff.
 
 ## Instructor workflow
 

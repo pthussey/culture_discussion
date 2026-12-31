@@ -1,5 +1,12 @@
 # Culture Talk tasks
 
+## Lecture hall presentation
+
+- [x] Add full-screen group notes with automatic fitting, numbered pages and keyboard controls. Verify locally with short, long and empty examples.
+- [x] Update the Korean and English step 06 instructions to explain that the group’s key points and insights will appear on screen.
+- [x] Deploy `a5dceb8` to Render and verify health, participant entry, instructor Setup and the updated page content.
+- [ ] Rehearse with the projector and check the longest slide from the back row. Adjust the minimum font size if needed.
+
 ## Next Cloud handoff
 
 - [ ] Verify that the Cloud checkout tracks `pthussey/culture_talk` and follow [AGENTS.md](AGENTS.md) to sync and run the offline tests.
