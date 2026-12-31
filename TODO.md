@@ -5,7 +5,6 @@
 - [x] Add full-screen group notes with automatic fitting, numbered pages and keyboard controls. Verify locally with short, long and empty examples.
 - [x] Update the Korean and English step 06 instructions to explain that the group’s key points and insights will appear on screen.
 - [x] Deploy `a5dceb8` to Render and verify health, participant entry, instructor Setup and the updated page content.
-- [ ] Rehearse with the projector and check the longest slide from the back row. Adjust the minimum font size if needed.
 
 ## Next Cloud handoff
 
@@ -21,6 +20,8 @@
 - [x] Verify presenter-only step 06 locally and test presenter conflicts and transfers offline.
 
 ## Optional checks before a workshop
+
+- [ ] Deferred until the lecture hall is available. Read the densest slide from the back row and check the page counter. Adjust the minimum font size if needed.
 
 Use a disposable named session and fictional responses. These checks can be repeated after changes. See the [workshop guide](culture_talk/README.md#phone-rehearsal).
 

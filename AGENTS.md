@@ -29,6 +29,8 @@ Keep keys, local databases, exports and participant content out of commits and h
 
 ## Release and verification
 
+- Record projector readability separately from browser layout checks. The venue rehearsal is optional and can wait until the instructor has access to the hall.
+
 - GitHub and Render can be on different commits. Record the last verified application deployment in PROJECT_STATUS.md. Documentation-only changes do not need a deployment.
 - For an authorized deployment, check the existing `culture-talk` service, branch and commit. Preserve the persistent disk and private environment settings. Code auto-deploy is off, but a change to `render.yaml` can trigger a Blueprint sync.
 - Verify the deployment result, [database health](https://culture-talk.onrender.com/healthz), participant entry and instructor Setup. Distinguish simulated AI tests, live requests and user-reported results in the handover.

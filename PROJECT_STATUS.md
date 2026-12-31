@@ -8,13 +8,15 @@ Step 06 asks the presenter to record key points and insights for on-screen shari
 
 All 10 offline tests passed. Local browser checks with fictional bilingual notes covered single-page display, empty groups, buttons, arrow navigation and exit. At 1920 × 1080 one long sample used seven pages at 39 px. No paid AI request or live participant submission was made for this release.
 
+**Release follow-up** — The live page matched the local HTML and the health endpoint returned HTTP 200 on recheck. The instructor has deferred the back-row readability check until the lecture hall is available. No release work depends on that rehearsal.
+
 ## Previous release and user testing
 
 [Culture Talk](https://culture-talk.onrender.com) was deployed to the existing Render service from [main commit d9af74a](https://github.com/pthussey/culture_talk/commit/d9af74a7191e0dd5d6edaf257395ec397cab3013). Render reported a successful deployment. Database health, the revised participant entry page, instructor sign-in, all five instructor tabs and the existing session were verified. The service uses a persistent 1 GB disk.
 
 The user reported that testing went very well. No specific issues were reported. Individual device, export and coaching checks were not itemized.
 
-**Next step** — Check readability from the back row using the venue projector. See [TODO.md](TODO.md) for optional rehearsals and the Cloud handoff.
+See [TODO.md](TODO.md) for optional rehearsals and the Cloud handoff.
 
 ## Instructor workflow
 
